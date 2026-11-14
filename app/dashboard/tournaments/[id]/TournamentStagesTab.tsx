@@ -20,9 +20,10 @@ import { saveTournamentStage, removeTournamentStage } from "@/app/actions/tourna
 import { StageManagerModal } from "./StageManagerModal"
 import { toast } from "sonner"
 import { resetTournament } from "@/app/actions/tournament.actions"
+import { tournaments } from "@prisma/client"
 
 interface TournamentStagesTabProps {
-  tournament: any
+  tournament: tournaments
   stageTypes: { code: string; label: string }[]
   boOptions: { code: string; label: string }[]
   stageStatuses: { code: string; label: string }[]
@@ -61,17 +62,17 @@ export function TournamentStagesTab({
   }
 
   // États pour la création/modification d'une étape
-  const [selectedStage, setSelectedStage] = useState<any | null>(null)
+  const [selectedStage, setSelectedStage] = useState<unknown | null>(null)
 
   // État pour ouvrir le popup de gestion de la phase (Poules / Bracket)
-  const [managingStage, setManagingStage] = useState<any | null>(null)
+  const [managingStage, setManagingStage] = useState<unknown | null>(null)
 
   const handleOpenCreate = () => {
     setSelectedStage(null)
     setIsOpen(true)
   }
 
-  const handleOpenEdit = (stage: any) => {
+  const handleOpenEdit = (stage: tournaments_stages) => {
     setSelectedStage(stage)
     setIsOpen(true)
   }
@@ -126,7 +127,7 @@ export function TournamentStagesTab({
               Phases de compétition
             </CardTitle>
             <CardDescription className="text-xs">
-              Arbres d'élimination et formats de match définis pour ce tournoi.
+              Arbres d&apos;élimination et formats de match définis pour ce tournoi.
             </CardDescription>
           </div>
 
@@ -159,11 +160,11 @@ export function TournamentStagesTab({
         <CardContent>
           {tournament.tournaments_stages.length === 0 ? (
             <div className="text-center py-10 text-muted-foreground text-xs">
-              Aucune étape configurée. Ajoutez un arbre d'élimination directe ou double élimination.
+              Aucune étape configurée. Ajoutez un arbre d&apos;élimination directe ou double élimination.
             </div>
           ) : (
             <div className="space-y-4">
-              {tournament.tournaments_stages.map((stage: any) => (
+              {tournament.tournaments_stages.map((stage: tournaments_stages) => (
                 <div
                   key={stage.id}
                   className="p-4 rounded-xl bg-black/30 border border-white/5 flex flex-col md:flex-row md:items-center justify-between gap-4"
@@ -264,7 +265,7 @@ export function TournamentStagesTab({
 
           <form onSubmit={handleSubmit} className="space-y-4 pt-2">
             <div className="space-y-1.5">
-              <Label htmlFor="name" className="text-xs">Nom de l'étape</Label>
+              <Label htmlFor="name" className="text-xs">Nom de l&apos;étape</Label>
               <Input
                 id="name"
                 name="name"
@@ -275,7 +276,7 @@ export function TournamentStagesTab({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="type_code" className="text-xs">Type d'étape</Label>
+              <Label htmlFor="type_code" className="text-xs">Type d&apos;étape</Label>
               <select
                 id="type_code"
                 name="type_code"
@@ -311,7 +312,7 @@ export function TournamentStagesTab({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="nb_team" className="text-xs">Nombre d'équipes</Label>
+              <Label htmlFor="nb_team" className="text-xs">Nombre d&apos;équipes</Label>
               <Input
                 id="nb_team"
                 name="nb_team"

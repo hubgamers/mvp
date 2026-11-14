@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache"
 import crypto from "crypto"
 import { checkTournamentRosterCapacity } from "@/lib/plans"
+import { rosters_members } from "@prisma/client";
 
 interface SaveTournamentRegistrationInput {
     roster_id: string;
@@ -166,21 +167,11 @@ export async function inviteRosterToTournament({
       return { success: false, message: "Équipe introuvable." }
     }
 
-    // 2. Vérifier si une invitation existe déjà pour cette équipe sur ce tournoi
-    const existing = await prisma.invitations.findFirst({
-      where: {
-        target_id: tournamentId,
-        target_type_code: "TOURNAMENT",
-        // On peut stocker l'ID du roster dans un champ ou via l'email du capitaine, 
-        // ou s'assurer qu'on gère l'invitation par équipe.
-      }
-    })
-
     // Génération d'un code unique
     const invitationCode = crypto.randomBytes(6).toString("hex").toUpperCase()
 
     // On récupère l'email du capitaine (ou d'un membre avec un rôle de captain si défini, sinon du premier membre)
-    const captainMember = roster.rosters_members.find((m: any) => m.role_code === "CAPTAIN") || roster.rosters_members[0]
+    const captainMember = roster.rosters_members.find((m: rosters_members) => m.role_code === "CAPTAIN") || roster.rosters_members[0]
     
     if (!captainMember) {
       return { success: false, message: "Cette équipe n'a aucun membre pour recevoir l'invitation." }

@@ -19,10 +19,11 @@ import { TournamentManageActions } from "./tournament-manage-actions"
 import { addRosterToTournamentDirectly } from "@/app/actions/tournament-registration.actions"
 import { inviteRosterToTournament } from "@/app/actions/tournament-registration.actions" // Import de la nouvelle action
 import { toast } from "sonner"
+import { invitations, tournaments, tournaments_registrations } from "@prisma/client"
 
 interface TournamentRegistrationsTabProps {
-    tournament: any
-    invitations: any[]
+    tournament: tournaments
+    invitations: invitations[]
     availableRosters?: { id: string; name: string }[]
     isStaff: boolean
 }
@@ -98,7 +99,7 @@ export function TournamentRegistrationsTab({
                             Équipes enregistrées au tournoi
                         </CardTitle>
                         <CardDescription className="text-xs">
-                            Validez ou refusez les inscriptions d'équipes et vérifiez leur check-in.
+                            Validez ou refusez les inscriptions d&apos;équipes et vérifiez leur check-in.
                         </CardDescription>
                     </div>
 
@@ -164,11 +165,11 @@ export function TournamentRegistrationsTab({
                     {/* Section 2: Équipes inscrites */}
                     {tournament.tournaments_registrations.length === 0 ? (
                         <div className="text-center py-10 text-muted-foreground text-xs">
-                            Aucune équipe inscrite pour l'instant. Les inscriptions sont visibles sur la page publique.
+                            Aucune équipe inscrite pour l&apos;instant. Les inscriptions sont visibles sur la page publique.
                         </div>
                     ) : (
                         <div className="divide-y divide-white/5">
-                            {tournament.tournaments_registrations.map((reg: any) => (
+                            {tournament.tournaments_registrations.map((reg: tournaments_registrations) => (
                                 <div
                                     key={reg.roster_id}
                                     className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
@@ -220,7 +221,7 @@ export function TournamentRegistrationsTab({
 
                     <form onSubmit={handleDirectAdd} className="space-y-4 pt-2">
                         <div className="space-y-1.5">
-                            <Label className="text-xs">Sélectionner l'équipe</Label>
+                            <Label className="text-xs">Sélectionner l&apos;équipe</Label>
                             <select
                                 required
                                 value={selectedRosterId}
@@ -255,13 +256,13 @@ export function TournamentRegistrationsTab({
                     <DialogHeader>
                         <DialogTitle>Inviter une équipe au tournoi</DialogTitle>
                         <DialogDescription className="text-xs text-slate-400">
-                            Sélectionnez l'équipe à inviter. Seul son capitaine pourra accepter l'invitation.
+                            Sélectionnez l&apos;équipe à inviter. Seul son capitaine pourra accepter l&apos;invitation.
                         </DialogDescription>
                     </DialogHeader>
 
                     <form onSubmit={handleInvite} className="space-y-4 pt-2">
                         <div className="space-y-1.5">
-                            <Label className="text-xs">Sélectionner l'équipe</Label>
+                            <Label className="text-xs">Sélectionner l&apos;équipe</Label>
                             <select
                                 required
                                 value={inviteRosterId}

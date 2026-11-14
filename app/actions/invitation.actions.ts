@@ -141,7 +141,6 @@ export async function acceptInvitation(code: string, rosterIdForTournament?: str
           update: {},
         })
       } else if (invitation.target_type_code === "SQUAD") {
-        console.log('userId', user.id)
         await tx.squads_members.upsert({
           where: {
             user_id_squad_id: {
@@ -160,7 +159,6 @@ export async function acceptInvitation(code: string, rosterIdForTournament?: str
           },
         })
       } else if (invitation.target_type_code === "TOURNAMENT") {
-        // Inscription de l'équipe au tournoi
         if (!rosterIdForTournament) {
           throw new Error("Un rosterId est requis pour inscrire une équipe au tournoi.")
         }
@@ -183,7 +181,6 @@ export async function acceptInvitation(code: string, rosterIdForTournament?: str
           },
         })
       } else if (invitation.target_type_code === "TOURNAMENT_STAFF") {
-        // Inscription de l'utilisateur dans le staff du tournoi (tournaments_members)
         await tx.tournaments_members.upsert({
           where: {
             user_id_tournament_id: {
@@ -202,7 +199,6 @@ export async function acceptInvitation(code: string, rosterIdForTournament?: str
         })
       }
 
-      // Marquer l'invitation comme acceptée
       await tx.invitations.update({
         where: { code },
         data: {
@@ -216,9 +212,10 @@ export async function acceptInvitation(code: string, rosterIdForTournament?: str
     revalidatePath(`/dashboard/tournaments/${invitation.target_id}`)
     
     return { success: true, message: "Invitation acceptée avec succès." }
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Erreur acceptInvitation:", error)
-    return { success: false, message: error.message || "Impossible d'accepter l'invitation." }
+    const errorMessage = error instanceof Error ? error.message : "Impossible d'accepter l'invitation."
+    return { success: false, message: errorMessage }
   }
 }
 

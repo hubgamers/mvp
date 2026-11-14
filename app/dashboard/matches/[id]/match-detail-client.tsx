@@ -15,10 +15,10 @@ import {
   sendMatchMessage,
 } from "@/app/actions/match.actions"
 import { toast } from "sonner"
+import { games, match_disputes, match_messages, tournaments_matches } from "@prisma/client"
 
 interface MatchDetailClientProps {
-  match: any
-  canManageScore: boolean
+  match: tournaments_matches
   isRoster1Captain: boolean
   isRoster2Captain: boolean
   isArbiter: boolean
@@ -26,7 +26,6 @@ interface MatchDetailClientProps {
 
 export function MatchDetailClient({
   match,
-  canManageScore,
   isRoster1Captain,
   isRoster2Captain,
   isArbiter,
@@ -51,7 +50,7 @@ export function MatchDetailClient({
           { game_number: 1, roster1_score: 0, roster2_score: 0, map_name: "Map 1", winner_roster_id: "" },
         ]
 
-  const [games, setGames] = useState<any[]>(initialGames)
+  const [games, setGames] = useState<games[]>(initialGames)
   const [selectedWinnerId, setSelectedWinnerId] = useState(match.winner_roster_id || "")
 
   // Check-in
@@ -155,7 +154,7 @@ export function MatchDetailClient({
     ])
   }
 
-  const updateGameScore = (index: number, field: string, value: any) => {
+  const updateGameScore = (index: number, field: string, value: unknown) => {
     const updated = [...games]
     updated[index] = { ...updated[index], [field]: value }
     setGames(updated)
@@ -203,7 +202,7 @@ export function MatchDetailClient({
             <AlertTriangle className="size-4 shrink-0" />
             <span>Litige déclaré sur ce match</span>
           </div>
-          {match.match_disputes.map((dispute: any) => (
+          {match.match_disputes.map((dispute: match_disputes) => (
             <div key={dispute.id} className="p-3 rounded-lg bg-black/40 border border-red-500/20 text-xs space-y-1">
               <div className="flex justify-between font-semibold text-white">
                 <span>Signalé par : {dispute.users_match_disputes_opened_by_user_idTousers?.display_name || "Un joueur"}</span>
@@ -296,7 +295,7 @@ export function MatchDetailClient({
           {canUpdateScoreOrDispute && (
             <div className="pt-4 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-center gap-2">
-                <Label className="text-xs font-semibold text-slate-300">Désigner l'équipe gagnante :</Label>
+                <Label className="text-xs font-semibold text-slate-300">Désigner l&apos;équipe gagnante :</Label>
                 <select
                   value={selectedWinnerId}
                   onChange={(e) => setSelectedWinnerId(e.target.value)}
@@ -331,13 +330,13 @@ export function MatchDetailClient({
             Tchat du Match & Communications
           </CardTitle>
           <CardDescription className="text-xs">
-            Échangez les identifiants de salon/lobby, communiquez avec l'équipe adverse ou demandez l'assistance d'un arbitre.
+            Échangez les identifiants de salon/lobby, communiquez avec l&apos;équipe adverse ou demandez l&apos;assistance d&apos;un arbitre.
           </CardDescription>
         </CardHeader>
         <CardContent className="p-4 space-y-4">
           <div className="h-56 overflow-y-auto space-y-2 pr-2 border border-white/5 rounded-xl p-3 bg-black/40 text-xs">
             {match.match_messages?.length > 0 ? (
-              match.match_messages.map((msg: any) => (
+              match.match_messages.map((msg: match_messages) => (
                 <div key={msg.id} className="p-2 rounded-lg bg-white/5 border border-white/5 text-slate-200 space-y-0.5">
                   <div className="flex justify-between font-mono text-[10px] text-cyan-400">
                     <span className="font-bold">{msg.users?.display_name || "Joueur"}</span>
@@ -373,7 +372,7 @@ export function MatchDetailClient({
             </form>
           ) : (
             <p className="text-[11px] text-slate-500 italic text-center">
-              Seuls les capitaines d'équipe et les arbitres peuvent envoyer des messages.
+              Seuls les capitaines d&apos;équipe et les arbitres peuvent envoyer des messages.
             </p>
           )}
         </CardContent>
@@ -385,7 +384,7 @@ export function MatchDetailClient({
           <div className="flex items-center justify-between p-4 rounded-xl border border-white/5 bg-black/20 text-xs">
             <div>
               <span className="font-bold text-white block">Un souci pendant la rencontre ?</span>
-              <span className="text-muted-foreground">Déclarez un litige officiel pour faire intervenir l'arbitrage.</span>
+              <span className="text-muted-foreground">Déclarez un litige officiel pour faire intervenir l&apos;arbitrage.</span>
             </div>
             <Button
               variant="outline"

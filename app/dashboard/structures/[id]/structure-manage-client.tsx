@@ -10,14 +10,12 @@ import { createInvitation } from "@/app/actions/invitation.actions"
 interface StructureManageClientProps {
   clubId: string
   memberUserId?: string
-  currentRole?: string
   isInvitationGenerator?: boolean
 }
 
 export function StructureManageClient({
   clubId,
   memberUserId,
-  currentRole,
   isInvitationGenerator,
 }: StructureManageClientProps) {
   const router = useRouter()
@@ -73,7 +71,7 @@ export function StructureManageClient({
         {inviteCode ? (
           <div className="p-3 rounded-lg bg-black/40 border border-emerald-500/30 space-y-2">
             <span className="text-[11px] text-emerald-400 font-semibold block">
-              Code d'invitation généré (valable 7 jours) :
+              Code d&apos;invitation généré (valable 7 jours) :
             </span>
             <div className="flex items-center gap-2">
               <input
@@ -91,7 +89,7 @@ export function StructureManageClient({
               </Button>
             </div>
             <p className="text-[10px] text-muted-foreground">
-              Transmettez ce code à la personne pour qu'elle l'accepte depuis son espace Invitations.
+              Transmettez ce code à la personne pour qu&apos;elle l&apos;accepte depuis son espace Invitations.
             </p>
           </div>
         ) : (
@@ -101,7 +99,7 @@ export function StructureManageClient({
             className="w-full bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs"
           >
             {loading ? <Loader2 className="size-3 animate-spin mr-1" /> : <Plus className="size-3 mr-1" />}
-            Générer un code d'invitation
+            Générer un code d&apos;invitation
           </Button>
         )}
       </div>

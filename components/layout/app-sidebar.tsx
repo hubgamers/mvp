@@ -11,7 +11,6 @@ import {
   UserRound,
   UsersRound,
   Clapperboard,
-  Sparkles,
   UserPlus,
   ShieldCheck,
   ContactRound,

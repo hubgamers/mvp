@@ -3,14 +3,13 @@ import Link from "next/link"
 import { DashboardBreadcrumbs } from "@/components/layout/dashboard-breadcrumbs"
 import { Separator } from "@/components/ui/separator"
 import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
 import {
   SidebarInset,
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar"
 import { AppSidebarContent } from "@/components/layout/app-sidebar-content"
-import { Clapperboard, Plus, Radio } from "lucide-react"
+import { Clapperboard, Plus } from "lucide-react"
 
 export default function DashboardLayout({
   children,

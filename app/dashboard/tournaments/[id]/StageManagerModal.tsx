@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState } from "react"
 import { useRouter } from "next/navigation"
 import {
     Dialog,
@@ -17,12 +17,26 @@ import { Label } from "@/components/ui/label"
 import { toast } from "sonner"
 import { Users, Shuffle, Play, Layers, Swords } from "lucide-react"
 import { generateStageMatches } from "@/app/actions/tournament-stage.actions"
+import { rosters, tournaments, tournaments_registrations } from "@prisma/client"
 
 interface StageManagerModalProps {
-    stage: any
-    tournament: any
+    stage: tournaments_stages
+    tournament: tournaments
     isOpen: boolean
     onClose: () => void
+}
+
+// Fonction utilitaire pure pour générer une répartition équilibrée
+function createBalancedPools(teams: rosters[], count: number): Record<string, rosters[]> {
+    const generated: Record<string, rosters[]> = {}
+    for (let i = 0; i < count; i++) {
+        generated[`Poule ${String.fromCharCode(65 + i)}`] = []
+    }
+    teams.forEach((team, idx) => {
+        const poolKey = `Poule ${String.fromCharCode(65 + (idx % count))}`
+        generated[poolKey].push(team)
+    })
+    return generated
 }
 
 export function StageManagerModal({ stage, tournament, isOpen, onClose }: StageManagerModalProps) {
@@ -30,113 +44,102 @@ export function StageManagerModal({ stage, tournament, isOpen, onClose }: StageM
     const [loading, setLoading] = useState(false)
     const [nbGroups, setNbGroups] = useState(2)
 
-    // Récupérer toutes les équipes confirmées du tournoi (statut CONFIRMED)
-    const allAcceptedTeams = tournament.tournaments_registrations?.filter(
-        (reg: any) => reg.status_code === "CONFIRMED"
-    ).map((reg: any) => reg.rosters) || []
-
-    // Équipes sélectionnées pour cette étape
-    const [selectedTeams, setSelectedTeams] = useState<any[]>(allAcceptedTeams)
-
-    // Stockage des poules sous forme : { "Poule A": [team1, team2], "Poule B": [team3] }
-    const [pools, setPools] = useState<Record<string, any[]>>({})
-
     const isGroupStage = stage.type_code?.includes("ROUND_ROBIN") || stage.type_code === "POOLS" || stage.type_code?.includes("GROUP")
     const isBracketStage = stage.type_code?.includes("ELIMINATION") || stage.type_code === "BRACKET"
 
-    // Initialiser les poules par défaut dès que le nombre de poules change ou à l'ouverture
-    useEffect(() => {
+    // Récupérer toutes les équipes confirmées du tournoi (statut CONFIRMED)
+    const allAcceptedTeams: rosters[] = tournament.tournaments_registrations?.filter(
+        (reg: tournaments_registrations) => reg.status_code === "CONFIRMED"
+    ).map((reg: tournaments_registrations) => reg.rosters) || []
+
+    // Équipes sélectionnées pour cette étape
+    const [selectedTeams, setSelectedTeams] = useState<rosters[]>(allAcceptedTeams)
+
+    // Initialisation paresseuse des poules au montage du composant (remplace le useEffect)
+    const [pools, setPools] = useState<Record<string, rosters[]>>(() => {
+        if (!isGroupStage) return {}
+        return createBalancedPools(allAcceptedTeams, 2)
+    })
+
+    // Mise à jour du nombre de poules directement dans le handler de l'input
+    function handleNbGroupsChange(newCount: number) {
+        const validCount = Math.max(1, Math.min(8, newCount))
+        setNbGroups(validCount)
         if (isGroupStage) {
-            const initialPools: Record<string, any[]> = {}
-            for (let i = 0; i < nbGroups; i++) {
-                const poolName = `Poule ${String.fromCharCode(65 + i)}`
-                initialPools[poolName] = []
-            }
-            // Répartir les équipes existantes de manière équilibrée au début si vide
-            selectedTeams.forEach((team, idx) => {
-                const poolKey = `Poule ${String.fromCharCode(65 + (idx % nbGroups))}`
-                initialPools[poolKey].push(team)
-            })
-            setPools(initialPools)
+            setPools(createBalancedPools(selectedTeams, validCount))
         }
-    }, [nbGroups, isGroupStage])
+    }
 
     // Activer / Désactiver une équipe
-    function toggleTeamSelection(team: any) {
-        if (selectedTeams.some((t) => t.id === team.id)) {
-            setSelectedTeams(selectedTeams.filter((t) => t.id !== team.id))
-            const updatedPools = { ...pools }
-            Object.keys(updatedPools).forEach((pKey) => {
-                updatedPools[pKey] = updatedPools[pKey].filter((t: any) => t.id !== team.id)
-            })
-            setPools(updatedPools)
-        } else {
-            setSelectedTeams([...selectedTeams, team])
-            const firstPoolKey = Object.keys(pools)[0]
-            if (firstPoolKey) {
-                setPools({
-                    ...pools,
-                    [firstPoolKey]: [...pools[firstPoolKey], team]
+    function toggleTeamSelection(team: rosters) {
+        const isSelected = selectedTeams.some((t) => t.id === team.id)
+
+        if (isSelected) {
+            setSelectedTeams((prev) => prev.filter((t) => t.id !== team.id))
+            setPools((prevPools) => {
+                const updatedPools = { ...prevPools }
+                Object.keys(updatedPools).forEach((pKey) => {
+                    updatedPools[pKey] = updatedPools[pKey].filter((t) => t.id !== team.id)
                 })
-            }
+                return updatedPools
+            })
+        } else {
+            setSelectedTeams((prev) => [...prev, team])
+            setPools((prevPools) => {
+                const firstPoolKey = Object.keys(prevPools)[0]
+                if (!firstPoolKey) return prevPools
+
+                return {
+                    ...prevPools,
+                    [firstPoolKey]: [...prevPools[firstPoolKey], team]
+                }
+            })
         }
     }
 
     // Déplacer manuellement une équipe d'une poule vers une autre via un select
-    function handleMoveTeamToPool(team: any, targetPool: string) {
-        const updatedPools = { ...pools }
-
-        Object.keys(updatedPools).forEach((pKey) => {
-            updatedPools[pKey] = updatedPools[pKey].filter((t: any) => t.id !== team.id)
+    function handleMoveTeamToPool(team: rosters, targetPool: string) {
+        setPools((prevPools) => {
+            const updatedPools: Record<string, rosters[]> = {}
+            Object.keys(prevPools).forEach((pKey) => {
+                updatedPools[pKey] = prevPools[pKey].filter((t) => t.id !== team.id)
+            })
+            if (updatedPools[targetPool]) {
+                updatedPools[targetPool] = [...updatedPools[targetPool], team]
+            }
+            return updatedPools
         })
-
-        if (updatedPools[targetPool]) {
-            updatedPools[targetPool].push(team)
-        }
-
-        setPools(updatedPools)
     }
 
     // Mélange aléatoire optionnel pour les poules
     function handleShuffleIntoPools() {
         if (selectedTeams.length === 0) return toast.error("Aucune équipe sélectionnée.")
-        
+
         const shuffled = [...selectedTeams].sort(() => Math.random() - 0.5)
-        const newPools: Record<string, any[]> = {}
-        
-        for (let i = 0; i < nbGroups; i++) {
-            const poolName = `Poule ${String.fromCharCode(65 + i)}`
-            newPools[poolName] = []
-        }
-
-        shuffled.forEach((team, index) => {
-            const poolKey = `Poule ${String.fromCharCode(65 + (index % nbGroups))}`
-            newPools[poolKey].push(team)
-        })
-
-        setPools(newPools)
+        setPools(createBalancedPools(shuffled, nbGroups))
         toast.success(`Équipes réparties aléatoirement dans ${nbGroups} poules !`)
     }
 
     // Changer l'ordre des Seeds (Bracket)
     function handleMoveSeed(index: number, direction: 'up' | 'down') {
-        const newSeeds = [...selectedTeams]
-        const targetIndex = direction === 'up' ? index - 1 : index + 1
-        
-        if (targetIndex < 0 || targetIndex >= newSeeds.length) return
-        
-        const temp = newSeeds[index]
-        newSeeds[index] = newSeeds[targetIndex]
-        newSeeds[targetIndex] = temp
-        
-        setSelectedTeams(newSeeds)
+        setSelectedTeams((prev) => {
+            const newSeeds = [...prev]
+            const targetIndex = direction === 'up' ? index - 1 : index + 1
+
+            if (targetIndex < 0 || targetIndex >= newSeeds.length) return prev
+
+            const temp = newSeeds[index]
+            newSeeds[index] = newSeeds[targetIndex]
+            newSeeds[targetIndex] = temp
+
+            return newSeeds
+        })
     }
 
     // Lancer la génération des matchs
     async function handleGenerate() {
         setLoading(true)
         try {
-            // Si c'est un bracket, on s'assure d'avoir un nombre pair (ou puissance de 2 conseillée)
             const payloadData = isGroupStage ? pools : selectedTeams
 
             const result = await generateStageMatches({
@@ -153,7 +156,7 @@ export function StageManagerModal({ stage, tournament, isOpen, onClose }: StageM
             } else {
                 toast.error(result.message)
             }
-        } catch (error) {
+        } catch {
             toast.error("Erreur lors de la génération des matchs.")
         } finally {
             setLoading(false)
@@ -174,11 +177,11 @@ export function StageManagerModal({ stage, tournament, isOpen, onClose }: StageM
                     </div>
                     <DialogTitle className="text-xl font-bold flex items-center gap-2">
                         {isGroupStage ? <Layers className="size-5 text-cyan-400" /> : <Swords className="size-5 text-purple-400" />}
-                        Configuration de l'étape : {stage.name}
+                        Configuration de l&apos;étape : {stage.name}
                     </DialogTitle>
                     <DialogDescription className="text-xs text-slate-400">
-                        {isGroupStage 
-                            ? "Gérez le nombre de poules et répartissez chaque équipe dans sa poule respective (Poule A, Poule B...)." 
+                        {isGroupStage
+                            ? "Gérez le nombre de poules et répartissez chaque équipe dans sa poule respective (Poule A, Poule B...)."
                             : "Organisez l'ordre des têtes de série (seeds) pour construire l'arbre des matchs jusqu'à la finale."}
                     </DialogDescription>
                 </DialogHeader>
@@ -192,20 +195,19 @@ export function StageManagerModal({ stage, tournament, isOpen, onClose }: StageM
                         </h3>
                         <div className="flex flex-wrap gap-2 p-3 rounded-xl bg-black/30 border border-white/5">
                             {allAcceptedTeams.length === 0 ? (
-                                <p className="text-xs text-muted-foreground py-2">Aucune équipe confirmée pour l'instant.</p>
+                                <p className="text-xs text-muted-foreground py-2">Aucune équipe confirmée pour l&apos;instant.</p>
                             ) : (
-                                allAcceptedTeams.map((team: any) => {
+                                allAcceptedTeams.map((team) => {
                                     const isSelected = selectedTeams.some((t) => t.id === team.id)
                                     return (
                                         <button
                                             key={team.id}
                                             type="button"
                                             onClick={() => toggleTeamSelection(team)}
-                                            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all border ${
-                                                isSelected 
-                                                    ? "bg-cyan-500/20 border-cyan-500/40 text-cyan-300" 
-                                                    : "bg-white/5 border-white/5 text-slate-400 hover:text-white"
-                                            }`}
+                                            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all border ${isSelected
+                                                ? "bg-cyan-500/20 border-cyan-500/40 text-cyan-300"
+                                                : "bg-white/5 border-white/5 text-slate-400 hover:text-white"
+                                                }`}
                                         >
                                             {team.name} {isSelected ? "✓" : "+"}
                                         </button>
@@ -227,7 +229,7 @@ export function StageManagerModal({ stage, tournament, isOpen, onClose }: StageM
                                         min={1}
                                         max={8}
                                         value={nbGroups}
-                                        onChange={(e) => setNbGroups(parseInt(e.target.value) || 1)}
+                                        onChange={(e) => handleNbGroupsChange(parseInt(e.target.value) || 1)}
                                         className="bg-black/30 border-white/10 text-xs w-full"
                                     />
                                 </div>
@@ -244,7 +246,7 @@ export function StageManagerModal({ stage, tournament, isOpen, onClose }: StageM
 
                             {/* Affichage des poules distinctes */}
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                {Object.entries(pools).map(([poolName, teams]: [string, any[]]) => (
+                                {Object.entries(pools).map(([poolName, teams]) => (
                                     <div key={poolName} className="p-4 rounded-xl bg-black/40 border border-white/10 space-y-3 shadow-md">
                                         <h5 className="font-bold text-xs text-cyan-400 uppercase tracking-wider flex items-center justify-between border-b border-white/5 pb-2">
                                             <span>{poolName}</span>
@@ -257,10 +259,10 @@ export function StageManagerModal({ stage, tournament, isOpen, onClose }: StageM
                                                     Aucune équipe dans cette poule
                                                 </p>
                                             ) : (
-                                                teams.map((team: any) => (
+                                                teams.map((team) => (
                                                     <div key={team.id} className="p-2 rounded-lg bg-white/5 border border-white/5 text-xs text-white flex items-center justify-between gap-2">
                                                         <span className="truncate font-medium">{team.name}</span>
-                                                        
+
                                                         {/* Sélecteur pour changer de poule manuellement */}
                                                         <select
                                                             value={poolName}
@@ -291,13 +293,13 @@ export function StageManagerModal({ stage, tournament, isOpen, onClose }: StageM
                                     Ordre des Têtes de Série (Seeds)
                                 </h4>
                                 <p className="text-xs text-muted-foreground">
-                                    Ajustez l'ordre des équipes du premier tour (Seed 1 vs dernier, etc.). Les tours suivants se généreront automatiquement en TBD.
+                                    Ajustez l&apos;ordre des équipes du premier tour (Seed 1 vs dernier, etc.). Les tours suivants se généreront automatiquement en TBD.
                                 </p>
                             </div>
 
                             <div className="space-y-2 max-h-56 overflow-y-auto p-2 rounded-xl bg-black/30 border border-white/5">
                                 {selectedTeams.map((team, index) => (
-                                    <div 
+                                    <div
                                         key={team.id}
                                         className="p-2.5 rounded-lg bg-white/5 border border-white/5 text-xs text-white flex items-center justify-between"
                                     >

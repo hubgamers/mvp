@@ -2,15 +2,14 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { Gamepad2, Plus, Trash2, CheckCircle2, Loader2, AlertCircle } from "lucide-react"
+import { Plus, Trash2, CheckCircle2, Loader2, AlertCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Badge } from "@/components/ui/badge"
 import { saveGameAccount, removeGameAccount } from "@/app/actions/game-account.actions"
 
 interface UserGameAccountsClientProps {
-  accounts: any[]
+  accounts: unknown[]
 }
 
 const COMMON_GAMES = [
@@ -51,8 +50,9 @@ export function UserGameAccountsClient({ accounts }: UserGameAccountsClientProps
       } else {
         setError(res.message)
       }
-    } catch (err: any) {
-      setError(err?.message || "Erreur lors de l'enregistrement.")
+    } catch (err: unknown) {
+      const errorMessage = err instanceof Error ? err.message : "Erreur lors de l'enregistrement."
+      setError(errorMessage)
     } finally {
       setLoading(false)
     }

@@ -3,14 +3,22 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
-import { Users, CheckCircle2, AlertCircle, Loader2 } from "lucide-react"
+import { CheckCircle2, Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { saveTournamentRegistration } from "@/app/actions/tournament-registration.actions"
+
+// Définition de l'interface pour un roster
+interface Roster {
+  id: string
+  name: string
+  game?: string
+  tournaments_registrations?: unknown[]
+}
 
 interface TournamentRegisterButtonProps {
   tournamentId: string
   isLoggedIn: boolean
-  userRosters: any[]
+  userRosters: Roster[]
   isFull: boolean
 }
 
@@ -47,7 +55,7 @@ export function TournamentRegisterButton({
     return (
       <div className="space-y-2 text-center">
         <p className="text-xs text-muted-foreground">
-          Vous devez être capitaine d'une lineup pour l'inscrire.
+          Vous devez être capitaine d&apos;une lineup pour l&apos;inscrire.
         </p>
         <Button asChild size="sm" variant="outline" className="w-full text-xs">
           <Link href="/dashboard/teams/new">Créer une lineup</Link>
@@ -58,7 +66,7 @@ export function TournamentRegisterButton({
 
   // Vérifier si le roster sélectionné est déjà inscrit
   const currentRoster = userRosters.find((r) => r.id === selectedRosterId)
-  const isAlreadyRegistered = currentRoster?.tournaments_registrations?.length > 0
+  const isAlreadyRegistered = (currentRoster?.tournaments_registrations?.length ?? 0) > 0
 
   const handleRegister = async () => {
     if (!selectedRosterId) return
@@ -79,8 +87,8 @@ export function TournamentRegisterButton({
       } else {
         setMessage({ text: res.message, error: true })
       }
-    } catch (err: any) {
-      setMessage({ text: err.message || "Erreur lors de l'inscription.", error: true })
+    } catch (err: unknown) {
+      setMessage({ text: (err as Error).message || "Erreur lors de l'inscription.", error: true })
     } finally {
       setLoading(false)
     }

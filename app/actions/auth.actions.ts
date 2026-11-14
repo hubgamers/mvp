@@ -4,7 +4,7 @@ import { createClient } from '@/utils/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 
-export async function signup(prevState: any, formData: FormData) {
+export async function signup(prevState: unknown, formData: FormData) {
   const supabase = await createClient()
 
   const email = formData.get('email') as string
@@ -27,7 +27,7 @@ export async function signup(prevState: any, formData: FormData) {
   redirect('/dashboard')
 }
 
-export async function login(prevState: any, formData: FormData) {
+export async function login(prevState: unknown, formData: FormData) {
   const supabase = await createClient()
 
   const email = formData.get('email') as string

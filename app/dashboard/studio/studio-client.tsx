@@ -2,24 +2,22 @@
 
 import { useState } from "react"
 import Link from "next/link"
-import { Copy, Check, Tv, ExternalLink, Settings2, Palette, Eye, Play, Sparkles } from "lucide-react"
+import { Copy, Check, Tv, Palette, Sparkles } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { studio_overlays, studios } from "@prisma/client"
 
 interface StudioClientProps {
-  studio: any
-  availableTournaments: any[]
+  studio: studios
   overlayLimit: number
   customizationAllowed: boolean
 }
 
 export function StudioClient({
   studio,
-  availableTournaments,
   overlayLimit,
   customizationAllowed,
 }: StudioClientProps) {
@@ -57,11 +55,11 @@ export function StudioClient({
               Overlays OBS Disponibles · {studio.studio_overlays?.length ?? 0}/{overlayLimit}
             </CardTitle>
             <CardDescription className="text-xs">
-              Ajoutez une source "Navigateur" dans OBS Studio avec une résolution de 1920x1080 et collez l'URL.
+              Ajoutez une source &apos;&apos;Navigateur&apos;&apos; dans OBS Studio avec une résolution de 1920x1080 et collez l&apos;URL.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            {studio.studio_overlays?.map((overlay: any) => {
+            {studio.studio_overlays?.map((overlay: studio_overlays) => {
               const fullUrl = `${origin}/overlays/${overlay.access_token}`
               return (
                 <div
@@ -101,7 +99,7 @@ export function StudioClient({
                       ) : (
                         <>
                           <Copy className="size-3.5 mr-1" />
-                          Copier l'URL
+                          Copier l&apos;URL
                         </>
                       )}
                     </Button>
@@ -184,15 +182,15 @@ export function StudioClient({
           <CardHeader>
             <CardTitle className="text-base font-bold text-white flex items-center gap-2">
               <Sparkles className="size-4 text-cyan-400" />
-              Guide d'intégration
+              Guide d&apos;intégration
             </CardTitle>
           </CardHeader>
           <CardContent className="text-xs text-slate-300 space-y-2">
             <p>1. Lancez <strong>OBS Studio</strong> ou <strong>Streamlabs</strong>.</p>
             <p>2. Cliquez sur <strong>+</strong> dans vos sources et choisissez <strong>Navigateur</strong>.</p>
-            <p>3. Collez l'URL de l'overlay souhaité.</p>
+            <p>3. Collez l&apos;URL de l&apos;overlay souhaité.</p>
             <p>4. Définissez la taille à <strong>1920</strong> en largeur et <strong>1080</strong> en hauteur.</p>
-            <p>5. Cochez <em>"Rafraîchir le navigateur lorsque la scène devient active"</em>.</p>
+            <p>5. Cochez <em>&apos;&apos;Rafraîchir le navigateur lorsque la scène devient active&apos;&apos;</em>.</p>
           </CardContent>
         </Card>
       </div>

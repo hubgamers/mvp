@@ -96,7 +96,11 @@ export async function saveTournament(data: SaveTournamentInput) {
             return saved;
         });
 
-        return { success: true, message: "Tournoi sauvegardé avec succès.", tournament };
+        return {
+            success: true,
+            message: "Tournoi sauvegardé avec succès.",
+            tournament: { id: tournament.id },
+        };
     } catch (error) {
         console.error("Erreur saveTournament:", error);
         return { success: false, message: "Impossible de save le tournoi." };
@@ -199,7 +203,7 @@ export async function getTournaments(myTournaments: boolean, filters?: GetTourna
     }
 
     try {
-        const where: any = {};
+        const where: Prisma.tournamentsWhereInput = {};
 
         if (filters?.query) {
             where.OR = [
@@ -246,7 +250,7 @@ export async function getTournaments(myTournaments: boolean, filters?: GetTourna
             message: "Tournois récupérés avec succès.",
             tournaments
         };
-    } catch (error) {
+    } catch (error: unknown) {
         console.error("Erreur getTournaments:", error);
         return { success: false, message: "Impossible d'afficher les tournois.", tournaments: [] };
     }
@@ -274,10 +278,10 @@ export async function getGameListFromTournaments() {
     }
 }
 
-export async function getTournamentDetail(id: string) {
+export async function getTournamentDetail(id: string, slug: string = '') {
     try {
-        let tournamentData = await prisma.tournaments.findUnique({
-            where: { id },
+        const tournamentData = await prisma.tournaments.findUnique({
+            where: { id, slug },
             include: {
                 game: true,
                 tournament_statuses: true,
@@ -365,6 +369,7 @@ export async function getTournamentDetail(id: string) {
 
 
 import { revalidatePath } from "next/cache"
+import { Prisma } from "@prisma/client"
 export async function resetTournament(tournamentId: string) {
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()

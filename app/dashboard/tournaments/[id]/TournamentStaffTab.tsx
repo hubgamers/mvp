@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { Shield, Mail, UserPlus, Trash2, Clock, CheckCircle2, Send } from "lucide-react"
+import { Shield, Mail, UserPlus, Trash2, Clock, Send } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import {
@@ -19,6 +19,7 @@ import { TabsContent } from "@/components/ui/tabs"
 import { Badge } from "@/components/ui/badge"
 import { inviteTournamentMember } from "@/app/actions/tournament-member.actions"
 import { removeTournamentMember } from "@/app/actions/tournament.actions"
+import { invitations, tournaments, tournaments_members } from "@prisma/client"
 
 export function TournamentStaffTab({
   tournament,
@@ -26,7 +27,7 @@ export function TournamentStaffTab({
   canInviteCasters,
   canInviteReferees,
 }: {
-  tournament: any
+  tournament: tournaments
   currentUserId: string
   canInviteCasters: boolean
   canInviteReferees: boolean
@@ -82,16 +83,15 @@ export function TournamentStaffTab({
   }
 
   // Filtrer les invitations en attente (statut WAIT) liées à ce tournoi
-  const pendingInvitations = tournament.invitations?.filter((inv: any) => inv.status === "WAIT") || []
+  const pendingInvitations = tournament.invitations?.filter((inv: unknown) => inv.status === "WAIT") || []
   const visibleMembers = tournament.tournaments_members.filter(
-    (member: any) => canInviteCasters || member.role_code !== "CASTER"
+    (member: unknown) => canInviteCasters || member.role_code !== "CASTER"
   )
 
   // Vérifier si l'utilisateur est membre du staff
   const userMembership = tournament.tournaments_members.find(
     (m: { user_id: string; role_code: string }) => m.user_id === currentUserId
   )
-  const isStaff = !!userMembership
   const isAdmin = userMembership?.role_code === "ADMIN" // ou "admin" selon ta base de données
 
   return (
@@ -99,7 +99,7 @@ export function TournamentStaffTab({
       <Card className="border-white/10 bg-card/60 backdrop-blur-sm">
         <CardHeader className="flex flex-row items-center justify-between">
           <div>
-            <CardTitle className="text-base font-bold text-white">Équipe d'organisation</CardTitle>
+            <CardTitle className="text-base font-bold text-white">Équipe d&apos;organisation</CardTitle>
             <CardDescription className="text-xs">
               Administrateurs, arbitres officiels et commentateurs autorisés.
             </CardDescription>
@@ -118,7 +118,7 @@ export function TournamentStaffTab({
                 <DialogHeader>
                   <DialogTitle className="text-white">Inviter un collaborateur</DialogTitle>
                   <DialogDescription className="text-xs">
-                    Envoyez une invitation par e-mail pour rejoindre l'équipe de ce tournoi.
+                    Envoyez une invitation par e-mail pour rejoindre l&apos;équipe de ce tournoi.
                   </DialogDescription>
                 </DialogHeader>
 
@@ -177,9 +177,9 @@ export function TournamentStaffTab({
           <div className="divide-y divide-white/5">
             <div className="text-xs font-semibold text-muted-foreground pb-2 uppercase tracking-wider">Membres actifs</div>
             {visibleMembers.length === 0 ? (
-              <div className="py-4 text-xs text-muted-foreground">Aucun membre dans l'équipe pour le moment.</div>
+              <div className="py-4 text-xs text-muted-foreground">Aucun membre dans l&apos;équipe pour le moment.</div>
             ) : (
-              visibleMembers.map((member: any) => (
+              visibleMembers.map((member: tournaments_members) => (
                 <div key={member.user_id} className="py-3 flex items-center justify-between">
                   <div className="flex items-center gap-3">
                     <div className="size-8 rounded-full bg-white/5 flex items-center justify-center shrink-0">
@@ -222,7 +222,7 @@ export function TournamentStaffTab({
               <div className="text-xs font-semibold text-amber-400 pb-2 uppercase tracking-wider flex items-center gap-1.5">
                 <Clock className="size-3.5" /> Invitations en attente ({pendingInvitations.length})
               </div>
-              {pendingInvitations.map((invitation: any) => (
+              {pendingInvitations.map((invitation: invitations) => (
                 <div key={invitation.id} className="py-3 flex items-center justify-between">
                   <div className="flex items-center gap-3">
                     <div className="size-8 rounded-full bg-amber-500/10 flex items-center justify-center shrink-0">
@@ -240,7 +240,7 @@ export function TournamentStaffTab({
 
                   <div className="flex items-center gap-3">
                     <Badge variant="outline" className="text-[10px] text-amber-400 border-amber-400/30">
-                      En attente d'acceptation
+                      En attente d&apos;acceptation
                     </Badge>
                   </div>
                 </div>

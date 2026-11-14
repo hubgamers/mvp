@@ -11,19 +11,20 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { TabsContent } from "@/components/ui/tabs"
 import { saveSponsor, deleteTournamentSponsor } from "@/app/actions/sponsor.actions" // Ajuste le chemin selon ton arborescence
+import Image from "next/image"
+import { tournament_sponsors, tournaments } from "@prisma/client"
 
-export function TournamentSponsorsTab({ tournament, currentUserId }: { tournament: any; currentUserId: string }) {
+export function TournamentSponsorsTab({ tournament, currentUserId }: { tournament: tournaments; currentUserId: string }) {
   const [isOpen, setIsOpen] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
 
   // Stocke le sponsor sélectionné pour l'édition (null si création)
-  const [selectedSponsor, setSelectedSponsor] = useState<any | null>(null)
+  const [selectedSponsor, setSelectedSponsor] = useState<unknown>(null)
 
   // Ouvre la modale pour l'ajout
   const handleOpenCreate = () => {
@@ -32,7 +33,7 @@ export function TournamentSponsorsTab({ tournament, currentUserId }: { tournamen
   }
 
   // Ouvre la modale pour l'édition avec les données existantes
-  const handleOpenEdit = (ts: any) => {
+  const handleOpenEdit = (ts: unknown) => {
     setSelectedSponsor({
       id: ts.sponsors.id,
       name: ts.sponsors.name,
@@ -102,7 +103,6 @@ export function TournamentSponsorsTab({ tournament, currentUserId }: { tournamen
   const userMembership = tournament.tournaments_members.find(
     (m: { user_id: string; role_code: string }) => m.user_id === currentUserId
   )
-  const isStaff = !!userMembership
   const isAdmin = userMembership?.role_code === "ADMIN" // ou "admin" selon ta base de données
 
   return (
@@ -131,7 +131,7 @@ export function TournamentSponsorsTab({ tournament, currentUserId }: { tournamen
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              {tournament.tournament_sponsors.map((ts: any) => (
+              {tournament.tournament_sponsors.map((ts: tournament_sponsors) => (
                 <div
                   key={ts.sponsor_id}
                   onClick={() => handleOpenEdit(ts)}
@@ -139,7 +139,7 @@ export function TournamentSponsorsTab({ tournament, currentUserId }: { tournamen
                 >
                   <div className="flex items-center gap-3 overflow-hidden">
                     {ts.sponsors.logo_url ? (
-                      <img
+                      <Image
                         src={ts.sponsors.logo_url}
                         alt={ts.sponsors.name}
                         className="size-10 object-contain rounded-lg bg-white/5 p-1 shrink-0"

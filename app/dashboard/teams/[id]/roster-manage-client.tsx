@@ -10,14 +10,12 @@ import { createInvitation } from "@/app/actions/invitation.actions"
 interface RosterManageClientProps {
   rosterId: string
   memberUserId?: string
-  currentRole?: string
   isInvitationGenerator?: boolean
 }
 
 export function RosterManageClient({
   rosterId,
   memberUserId,
-  currentRole,
   isInvitationGenerator,
 }: RosterManageClientProps) {
   const router = useRouter()
@@ -91,7 +89,7 @@ export function RosterManageClient({
               </Button>
             </div>
             <p className="text-[10px] text-muted-foreground">
-              Donnez ce code à votre coéquipier pour qu'il rejoigne l'équipe depuis la page Invitations.
+              Donnez ce code à votre coéquipier pour qu&apos;il rejoigne l&apos;équipe depuis la page Invitations.
             </p>
           </div>
         ) : (

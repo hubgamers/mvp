@@ -2,14 +2,15 @@
 
 import { useState } from "react"
 import Link from "next/link"
-import { MessageSquare, Send, Swords, Shield, ExternalLink, User } from "lucide-react"
+import { MessageSquare, Send, ExternalLink } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardHeader, CardTitle } from "@/components/ui/card"
+import { tournaments_matches } from "@prisma/client"
 
 interface MatchChatClientProps {
-  matches: any[]
+  matches: tournaments_matches[]
   currentUser: { id: string; display_name: string }
 }
 
@@ -82,7 +83,7 @@ export function MatchChatClient({ matches, currentUser }: MatchChatClientProps) 
         <MessageSquare className="size-12 mx-auto text-muted-foreground mb-3 opacity-40" />
         <h3 className="text-base font-bold text-white">Aucun match actif avec salon de chat</h3>
         <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
-          Les salons de discussion s'ouvrent automatiquement dès que votre équipe est programmée dans un arbre de tournoi.
+          Les salons de discussion s&apos;ouvrent automatiquement dès que votre équipe est programmée dans un arbre de tournoi.
         </p>
         <Button asChild size="sm" variant="outline" className="mt-4 text-xs">
           <Link href="/dashboard/tournaments/explore">Explorer les tournois</Link>

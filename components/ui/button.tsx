@@ -42,14 +42,12 @@ const buttonVariants = cva(
 interface ButtonProps
   extends ButtonPrimitive.Props,
     VariantProps<typeof buttonVariants> {
-  asChild?: boolean
 }
 
 function Button({
   className,
   variant = "default",
   size = "default",
-  asChild,
   ...props
 }: ButtonProps) {
   // Si tu souhaites migrer vers la syntaxe native Base UI, utilise `render` à la place de `asChild`.

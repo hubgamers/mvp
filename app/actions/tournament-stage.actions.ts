@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma"
 import { createClient } from "@/lib/supabase/server"
 import { revalidatePath } from "next/cache"
 import { getTournamentEntitlements, planLimitMessage } from "@/lib/plans"
+import { rosters } from "@prisma/client"
 
 interface SaveTournamentStageInput {
     id?: string | null
@@ -98,7 +99,7 @@ interface GenerateMatchesInput {
     stageId: string
     tournamentId: string
     type: "ROUND_ROBIN" | "BRACKET"
-    data: any // Soit l'objet des poules { "Poule A": [teams] }, soit le tableau des seeds [teams]
+    data: unknown // Soit l'objet des poules { "Poule A": [teams] }, soit le tableau des seeds [teams]
 }
 
 export async function generateStageMatches({ stageId, tournamentId, type, data }: GenerateMatchesInput) {
@@ -114,7 +115,7 @@ export async function generateStageMatches({ stageId, tournamentId, type, data }
 
         if (type === "ROUND_ROBIN") {
             // `data` est un objet : { "Poule A": [ {id, name}, ... ], "Poule B": [...] }
-            for (const [poolName, teams] of Object.entries(data as Record<string, any[]>)) {
+            for (const [poolName, teams] of Object.entries(data as Record<string, unknown[]>)) {
                 for (let i = 0; i < teams.length; i++) {
                     for (let j = i + 1; j < teams.length; j++) {
                         await prisma.tournaments_matches.create({
@@ -132,7 +133,7 @@ export async function generateStageMatches({ stageId, tournamentId, type, data }
             }
         } else if (type === "BRACKET") {
             // `data` est un tableau ordonné de seeds : [team1, team2, team3, team4, ...]
-            const teams = data as any[]
+            const teams = data as rosters[]
             const totalTeams = teams.length
 
             // Calcul du nombre total de tours (ex: 8 équipes = 3 tours)

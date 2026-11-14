@@ -2,14 +2,15 @@
 
 import { useState, useMemo } from "react"
 import Link from "next/link"
-import { Search, Filter, Swords, Trophy, Layers } from "lucide-react"
+import { Search, Swords, Layers } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
+import { tournaments, tournaments_matches, tournaments_stages } from "@prisma/client"
 
 interface TournamentMatchesTabProps {
-  tournament: any
+  tournament: tournaments
 }
 
 export function TournamentMatchesTab({ tournament }: TournamentMatchesTabProps) {
@@ -21,8 +22,8 @@ export function TournamentMatchesTab({ tournament }: TournamentMatchesTabProps) 
   const allMatches = useMemo(() => {
     if (!tournament?.tournaments_stages) return []
 
-    return tournament.tournaments_stages.flatMap((stage: any) =>
-      (stage.tournaments_matches || []).map((match: any) => ({
+    return tournament.tournaments_stages.flatMap((stage: tournaments_stages) =>
+      (stage.tournaments_matches || []).map((match: tournaments_matches) => ({
         ...match,
         stageName: stage.name,
         stageTypeCode: stage.type_code,
@@ -34,7 +35,7 @@ export function TournamentMatchesTab({ tournament }: TournamentMatchesTabProps) 
   // 2. Extraire la liste unique des statuts existants pour alimenter le filtre
   const availableStatuses = useMemo(() => {
     const statusesMap = new Map<string, string>()
-    allMatches.forEach((m: any) => {
+    allMatches.forEach((m: tournaments_matches) => {
       if (m.match_statuses) {
         statusesMap.set(m.status_code || m.match_statuses.code, m.match_statuses.label)
       }
@@ -44,7 +45,7 @@ export function TournamentMatchesTab({ tournament }: TournamentMatchesTabProps) 
 
   // 3. Filtrage dynamique selon l'étape, le statut et la recherche d'équipe
   const filteredMatches = useMemo(() => {
-    return allMatches.filter((match: any) => {
+    return allMatches.filter((match: tournaments_matches) => {
       // Filtre Étape
       if (selectedStageId !== "ALL" && match.stageId !== selectedStageId) {
         return false
@@ -106,7 +107,7 @@ export function TournamentMatchesTab({ tournament }: TournamentMatchesTabProps) 
               className="h-9 rounded-md bg-black/40 border border-white/10 px-3 text-xs text-white outline-none focus:border-cyan-500"
             >
               <option value="ALL">Toutes les étapes ({tournament.tournaments_stages?.length || 0})</option>
-              {tournament.tournaments_stages?.map((stage: any) => (
+              {tournament.tournaments_stages?.map((stage: tournaments_stages) => (
                 <option key={stage.id} value={stage.id} className="bg-slate-900">
                   {stage.name} ({stage.tournaments_matches?.length || 0} matchs)
                 </option>
@@ -132,7 +133,7 @@ export function TournamentMatchesTab({ tournament }: TournamentMatchesTabProps) 
         {/* Liste des matchs */}
         {allMatches.length === 0 ? (
           <div className="text-center py-10 text-muted-foreground text-xs">
-            Aucun match n'a encore été programmé.
+            Aucun match n&apos;a encore été programmé.
           </div>
         ) : filteredMatches.length === 0 ? (
           <div className="text-center py-8 text-muted-foreground text-xs">
@@ -140,7 +141,7 @@ export function TournamentMatchesTab({ tournament }: TournamentMatchesTabProps) 
           </div>
         ) : (
           <div className="space-y-3">
-            {filteredMatches.map((m: any) => (
+            {filteredMatches.map((m: tournaments_matches) => (
               <div
                 key={m.id}
                 className="p-4 rounded-xl bg-black/30 border border-white/5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:border-white/10 transition-all"

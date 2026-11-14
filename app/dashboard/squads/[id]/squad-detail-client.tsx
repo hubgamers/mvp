@@ -45,8 +45,9 @@ export function SquadDetailClient({
       } else {
         setError(res.message)
       }
-    } catch (err: any) {
-      setError(err?.message || "Erreur lors de la demande d'intégration.")
+    } catch (err: unknown) {
+      const errorMessage = err instanceof Error ? err.message : "Erreur lors de la demande d'intégration."
+      setError(errorMessage)
     } finally {
       setLoading(false)
     }
@@ -63,7 +64,7 @@ export function SquadDetailClient({
         role_code: "PLAYER",
       })
       router.refresh()
-    } catch (err) {
+    } catch (err: unknown) {
       console.error(err)
     } finally {
       setLoading(false)
@@ -80,7 +81,7 @@ export function SquadDetailClient({
         user_id: targetUserId || "",
       })
       router.refresh()
-    } catch (err) {
+    } catch (err: unknown) {
       console.error(err)
     } finally {
       setLoading(false)
@@ -101,7 +102,7 @@ export function SquadDetailClient({
       if (res.success && res.invitation) {
         setInviteCode(res.invitation.code)
       }
-    } catch (err) {
+    } catch (err: unknown) {
       console.error(err)
     } finally {
       setLoading(false)
@@ -122,7 +123,7 @@ export function SquadDetailClient({
         {inviteCode ? (
           <div className="p-3 rounded-lg bg-black/40 border border-cyan-500/30 space-y-2">
             <span className="text-[11px] text-cyan-400 font-semibold block">
-              Code d'escouade généré (valable 7 jours) :
+              Code d&apos;escouade généré (valable 7 jours) :
             </span>
             <div className="flex items-center gap-2">
               <input
@@ -140,7 +141,7 @@ export function SquadDetailClient({
               </Button>
             </div>
             <p className="text-[10px] text-muted-foreground">
-              Partagez ce code à un ami pour qu'il rejoigne directement votre groupe.
+              Partagez ce code à un ami pour qu&apos;il rejoigne directement votre groupe.
             </p>
           </div>
         ) : (
@@ -150,7 +151,7 @@ export function SquadDetailClient({
             className="w-full bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs"
           >
             {loading ? <Loader2 className="size-3.5 animate-spin mr-1" /> : <Plus className="size-3.5 mr-1" />}
-            Générer un code d'invitation
+            Générer un code d&apos;invitation
           </Button>
         )}
       </div>
@@ -221,12 +222,12 @@ export function SquadDetailClient({
             className="w-full text-xs border-red-500/20 text-red-400 hover:bg-red-500/10"
           >
             <LogOut className="size-3.5 mr-1" />
-            Quitter l'escouade
+            Quitter l&apos;escouade
           </Button>
         </div>
       ) : isInvited ? (
         <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-400 text-xs">
-          Votre demande d'intégration est en attente d'approbation par le chef d'escouade.
+          Votre demande d&apos;intégration est en attente d&apos;approbation par le chef d&apos;escouade.
         </div>
       ) : isFull ? (
         <Button disabled className="w-full text-xs bg-white/10 text-muted-foreground">
@@ -239,7 +240,7 @@ export function SquadDetailClient({
           className="w-full bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs shadow-lg"
         >
           {loading ? <Loader2 className="size-3.5 animate-spin mr-1" /> : <Plus className="size-3.5 mr-1" />}
-          Postuler / Rejoindre l'escouade
+          Postuler / Rejoindre l&apos;escouade
         </Button>
       )}
 
