@@ -11,6 +11,8 @@ import {
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card"
+import { getRosterByUser, getUserEligibleRosters } from "@/app/actions/roster.actions"
+import { getUserProfile } from "@/app/actions/user.actions"
 
 export const metadata = {
   title: "Mes Équipes & Lineups · HubGamers",
@@ -18,43 +20,9 @@ export const metadata = {
 }
 
 export default async function DashboardTeamsPage() {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = (await getUserProfile()).user
 
-  if (!user) {
-    redirect("/login")
-  }
-
-  const rosters = await prisma.rosters.findMany({
-    where: {
-      deleted: false,
-      rosters_members: {
-        some: { user_id: user.id },
-      },
-    },
-    include: {
-      rosters_members: {
-        include: {
-          team_roles: true,
-          users: { select: { id: true, display_name: true, email: true } },
-        },
-      },
-      tournaments_registrations: {
-        include: {
-          tournaments: true,
-        },
-      },
-      _count: {
-        select: {
-          rosters_members: true,
-          tournaments_registrations: true,
-        },
-      },
-    },
-    orderBy: { created_at: "desc" },
-  })
+  const rosters = await (await getRosterByUser()).rosters
 
   return (
     <div className="flex flex-1 flex-col gap-6 p-6 lg:p-8 max-w-7xl mx-auto w-full">
@@ -75,7 +43,7 @@ export default async function DashboardTeamsPage() {
         </div>
 
         <Button asChild className="bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-bold text-xs hover:opacity-90">
-          <Link href="/dashboard/teams/new">
+          <Link href="/dashboard/rosters/new" className="flex items-center">
             <Plus className="size-4 mr-1.5" />
             Créer une nouvelle lineup
           </Link>
@@ -90,7 +58,7 @@ export default async function DashboardTeamsPage() {
             Créez votre première équipe pour inviter des joueurs et pouvoir vous inscrire aux compétitions.
           </p>
           <Button asChild className="mt-5 bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs">
-            <Link href="/dashboard/teams/new">
+            <Link href="/dashboard/rosters/new" className="flex items-center">
               <Plus className="size-3.5 mr-1" />
               Créer mon équipe
             </Link>
@@ -153,7 +121,7 @@ export default async function DashboardTeamsPage() {
                     ID: {roster.slug}
                   </span>
                   <Button asChild size="sm" className="h-8 text-xs bg-purple-600 hover:bg-purple-500 text-white font-semibold">
-                    <Link href={`/dashboard/teams/${roster.id}`}>
+                    <Link href={`/dashboard/rosters/${roster.id}`} className="flex items-center">
                       Gérer l&apos;équipe
                       <ArrowRight className="size-3 ml-1" />
                     </Link>

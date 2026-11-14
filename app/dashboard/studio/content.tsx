@@ -1,9 +1,9 @@
 import { redirect } from "next/navigation"
 import { createClient } from "@/utils/supabase/server"
-import { prisma } from "@/lib/prisma"
-import { getPlanEntitlements, getTournamentEntitlements } from "@/lib/plans"
 import { Clapperboard } from "lucide-react"
 import { StudioClient } from "./studio-client"
+import { getTournamentsByUser } from "@/app/actions/tournament.actions"
+import { getOrCreateStudio } from "@/app/actions/studio.actions"
 
 export const metadata = {
   title: "Studio Broadcast OBS · HubGamers",
@@ -18,6 +18,8 @@ interface StudioPageProps {
 
 export default async function StudioPage({ searchParams }: StudioPageProps) {
   const { tournament_id } = await searchParams
+  const normalizedTournamentId = tournament_id?.trim() || undefined
+
   const supabase = await createClient()
   const {
     data: { user },
@@ -27,136 +29,73 @@ export default async function StudioPage({ searchParams }: StudioPageProps) {
     redirect("/login")
   }
 
-  // 1. Récupérer ou initialiser le studio de l'utilisateur
-  let userStudio = await prisma.studios.findFirst({
-    where: {
-      owner_user_id: user.id,
-    },
-    include: {
-      studio_overlays: {
-        include: { overlay_types: true },
-      },
-      studio_scenes_config: true,
-      tournaments: true,
-      tournaments_matches: {
-        include: {
-          rosters_tournaments_matches_roster1_idTorosters: true,
-          rosters_tournaments_matches_roster2_idTorosters: true,
-        },
-      },
-    },
-  })
-
-  const effectiveTournamentId = tournament_id ?? userStudio?.tournament_id
-  const [studioEntitlements, tournamentEntitlements] = await Promise.all([
-    getPlanEntitlements(user.id, "studio"),
-    effectiveTournamentId
-      ? getTournamentEntitlements(user.id, effectiveTournamentId)
-      : Promise.resolve(null),
+  // Exécution en parallèle pour optimiser le temps de chargement
+  const [studioData, rawTournamentsResponse] = await Promise.all([
+    getOrCreateStudio(normalizedTournamentId),
+    getTournamentsByUser(),
   ])
-  const overlayLimit = tournamentEntitlements
-    ? Math.min(
-      studioEntitlements.studioOverlays,
-      tournamentEntitlements.tournamentOverlays
-    )
-    : studioEntitlements.studioOverlays
-  const canShowSponsorsAndCasters =
-    studioEntitlements.sponsorsAndCasters ||
-    Boolean(tournamentEntitlements?.sponsorsAndCasters)
 
-  // S'il n'en a pas, en créer un automatiquement
+  const { userStudio, studioEntitlements, overlayLimit, canShowSponsorsAndCasters } = studioData
+
   if (!userStudio) {
-    userStudio = await prisma.$transaction(async (tx) => {
-      const createdStudio = await tx.studios.create({
-        data: {
-          owner_user_id: user.id,
-          name: "Mon Studio HubGamers Broadcast",
-          tournament_id: tournament_id || null,
-        },
-      })
-
-      // Créer la configuration de thème par défaut
-      await tx.studio_scenes_config.create({
-        data: {
-          studio_id: createdStudio.id,
-          primary_color: "#00F0FF",
-          secondary_color: "#A855F7",
-          font_family: "Inter",
-          show_sponsors: canShowSponsorsAndCasters,
-          show_casters: canShowSponsorsAndCasters,
-        },
-      })
-
-      // Créer les overlays essentiels avec tokens uniques
-      const overlayTypes = await tx.overlay_types.findMany({
-        select: { code: true },
-        orderBy: { code: "asc" },
-        take: overlayLimit,
-      })
-      if (overlayTypes.length === 0) {
-        throw new Error("Aucun type d'overlay n'est configuré.")
-      }
-
-      for (const { code: type_code } of overlayTypes) {
-        const randomSuffix = crypto.randomUUID().replace(/-/g, "").substring(0, 10)
-
-        await tx.studio_overlays.create({
-          data: {
-            studio_id: createdStudio.id,
-            type_code,
-            access_token: `${type_code.toLowerCase()}_${randomSuffix}`,
-            is_enabled: true,
-          },
-        })
-      }
-
-      return tx.studios.findUnique({
-        where: { id: createdStudio.id },
-        include: {
-          studio_overlays: {
-            include: { overlay_types: true },
-          },
-          studio_scenes_config: true,
-          tournaments: true,
-          tournaments_matches: {
-            include: {
-              rosters_tournaments_matches_roster1_idTorosters: true,
-              rosters_tournaments_matches_roster2_idTorosters: true,
-            },
-          },
-        },
-      })
-    })
+    throw new Error("Impossible de charger ou d'initialiser le studio.")
   }
 
-  // Tournois disponibles pour l'utilisateur
-  const availableTournaments = await prisma.tournaments.findMany({
-    where: {
-      tournaments_members: {
-        some: { user_id: user.id },
-      },
-    },
-    include: {
-      tournaments_stages: {
-        include: {
-          tournaments_matches: {
-            include: {
-              rosters_tournaments_matches_roster1_idTorosters: true,
-              rosters_tournaments_matches_roster2_idTorosters: true,
-            },
-          },
-        },
-      },
-    },
-  })
+  // Extraction sécurisée du tableau des tournois (gère le tableau direct ou un objet enveloppé)
+  const tournamentsArray = Array.isArray(rawTournamentsResponse)
+    ? rawTournamentsResponse
+    : (rawTournamentsResponse as any)?.tournaments ?? (rawTournamentsResponse as any)?.data ?? []
+
+  // Sécurisation de studio_scenes_config (gère aussi bien un tableau qu'un objet 1-to-1 ou null)
+  const rawScenesConfig = userStudio.studio_scenes_config
+  const normalizedScenesConfig = Array.isArray(rawScenesConfig)
+    ? rawScenesConfig.map((config) => ({
+        ...config,
+        show_sponsors: canShowSponsorsAndCasters && Boolean(config.show_sponsors),
+        show_casters: canShowSponsorsAndCasters && Boolean(config.show_casters),
+      }))
+    : rawScenesConfig
+      ? {
+          ...rawScenesConfig,
+          show_sponsors: canShowSponsorsAndCasters && Boolean(rawScenesConfig.show_sponsors),
+          show_casters: canShowSponsorsAndCasters && Boolean(rawScenesConfig.show_casters),
+        }
+      : null
+
+  // Sérialisation des champs Prisma Decimal en number pour les Client Components
+  const serializedTournaments = tournamentsArray.map((tournament: any) => ({
+    ...tournament,
+    cashprize: tournament.cashprize !== null && tournament.cashprize !== undefined
+      ? Number(tournament.cashprize)
+      : null,
+    prix_entree: tournament.prix_entree !== null && tournament.prix_entree !== undefined
+      ? Number(tournament.prix_entree)
+      : null,
+  }))
+
+  const serializedStudio = {
+    ...userStudio,
+    tournaments: userStudio.tournaments
+      ? {
+          ...userStudio.tournaments,
+          cashprize:
+            userStudio.tournaments.cashprize !== null &&
+            userStudio.tournaments.cashprize !== undefined
+              ? Number(userStudio.tournaments.cashprize)
+              : null,
+          prix_entree:
+            userStudio.tournaments.prix_entree !== null &&
+            userStudio.tournaments.prix_entree !== undefined
+              ? Number(userStudio.tournaments.prix_entree)
+              : null,
+        }
+      : null,
+  }
+
   const studioForClient = {
-    ...userStudio!,
-    studio_overlays: userStudio!.studio_overlays.slice(0, overlayLimit),
-    studio_scenes_config: userStudio!.studio_scenes_config.map((config) => ({
-      ...config,
-      show_sponsors: canShowSponsorsAndCasters && config.show_sponsors,
-      show_casters: canShowSponsorsAndCasters && config.show_casters,
-    })),
+    ...serializedStudio,
+    studio_overlays: (serializedStudio.studio_overlays ?? []).slice(0, overlayLimit),
+    studio_scenes_config: normalizedScenesConfig,
   }
 
   return (
@@ -178,7 +117,7 @@ export default async function StudioPage({ searchParams }: StudioPageProps) {
 
       <StudioClient
         studio={studioForClient}
-        availableTournaments={availableTournaments}
+        availableTournaments={serializedTournaments}
         overlayLimit={overlayLimit}
         customizationAllowed={studioEntitlements.customization}
       />

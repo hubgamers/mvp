@@ -1,7 +1,6 @@
 import { Suspense, type ComponentProps } from "react"
 import PageContent from "./content"
 import { connection } from "next/server"
-export { generateMetadata } from "./content"
 
 export default function Page(props: ComponentProps<typeof PageContent>) {
   return (

@@ -199,7 +199,7 @@ export function InvitationsClient({ sentInvitations, activeInvitations }: Invita
         <TabsContent value="sent" className="space-y-3">
           {sentInvitations.length === 0 ? (
             <div className="p-8 rounded-xl border border-dashed border-white/10 bg-black/20 text-center text-xs text-muted-foreground">
-              Vous n&apos;avez généré aucune invitation pour vos structures ou équipes.
+              Vous n&apos;avez généré aucune invitation pour vos clubs ou équipes.
             </div>
           ) : (
             sentInvitations.map((inv) => (

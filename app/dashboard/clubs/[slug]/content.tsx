@@ -1,7 +1,5 @@
 import Link from "next/link"
-import { notFound, redirect } from "next/navigation"
-import { createClient } from "@/utils/supabase/server"
-import { prisma } from "@/lib/prisma"
+import { notFound } from "next/navigation"
 import {
   UsersRound,
   ArrowLeft,
@@ -21,42 +19,22 @@ import {
 } from "@/components/ui/card"
 import { StructureManageClient } from "./structure-manage-client"
 import { getClubEntitlements } from "@/lib/plans"
+import { getClubBySlug } from "@/app/actions/club.actions"
+import { getUserProfile } from "@/app/actions/user.actions"
 
 interface StructureDetailPageProps {
   params: Promise<{
-    id: string
+    slug: string
   }>
 }
 
 export default async function StructureDetailPage({ params }: StructureDetailPageProps) {
-  const { id } = await params
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const { slug } = await params;
+  const user = (await getUserProfile()).user
 
-  if (!user) {
-    redirect("/login")
-  }
+  const club = await (await getClubBySlug(slug)).club
 
-  const club = await prisma.clubs.findUnique({
-    where: { id },
-    include: {
-      clubs_members: {
-        include: {
-          club_roles: true,
-          users: { select: { id: true, display_name: true, email: true } },
-        },
-      },
-      rosters: {
-        include: {
-          rosters_members: true,
-        },
-      },
-    },
-  })
-
-  if (!club || club.deleted) {
+  if (user == null || !club || club.deleted) {
     notFound()
   }
 
@@ -71,7 +49,7 @@ export default async function StructureDetailPage({ params }: StructureDetailPag
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/10">
         <div className="flex items-center gap-4">
           <Button asChild variant="outline" size="sm" className="h-9 w-9 p-0 rounded-full border-white/10">
-            <Link href="/dashboard/structures">
+            <Link href="/dashboard/clubs">
               <ArrowLeft className="size-4" />
             </Link>
           </Button>
@@ -94,13 +72,13 @@ export default async function StructureDetailPage({ params }: StructureDetailPag
 
         <div className="flex items-center gap-2">
           <Button asChild variant="outline" size="sm" className="border-white/10 text-xs">
-            <Link href={`/clubs/${club.slug}`} target="_blank">
+            <Link href={`/clubs/${club.slug}`} target="_blank" className="flex items-center">
               <ExternalLink className="size-3.5 mr-1.5" />
               Page publique
             </Link>
           </Button>
           <Button asChild size="sm" className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs">
-            <Link href="/dashboard/teams/new">
+            <Link href="/dashboard/rosters/new" className="flex items-center">
               <Plus className="size-3.5 mr-1.5" />
               Créer une lineup
             </Link>
@@ -169,7 +147,7 @@ export default async function StructureDetailPage({ params }: StructureDetailPag
                 </CardDescription>
               </div>
               <Button asChild size="sm" variant="outline" className="text-xs border-white/10">
-                <Link href="/dashboard/teams/new">Ajouter une lineup</Link>
+                <Link href="/dashboard/rosters/new">Ajouter une lineup</Link>
               </Button>
             </CardHeader>
             <CardContent>
@@ -181,8 +159,8 @@ export default async function StructureDetailPage({ params }: StructureDetailPag
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {club.rosters.map((roster) => (
                     <Link
-                      key={roster.id}
-                      href={`/dashboard/teams/${roster.id}`}
+                      key={roster.slug}
+                      href={`/dashboard/rosters/${roster.slug}`}
                       className="p-4 rounded-xl bg-black/30 border border-white/5 hover:border-white/20 transition-colors"
                     >
                       <div className="font-bold text-sm text-white mb-1">{roster.name}</div>

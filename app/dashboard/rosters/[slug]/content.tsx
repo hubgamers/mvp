@@ -22,12 +22,12 @@ import { RosterManageClient } from "./roster-manage-client"
 
 interface TeamDetailPageProps {
   params: Promise<{
-    id: string
+    slug: string
   }>
 }
 
 export default async function TeamDetailPage({ params }: TeamDetailPageProps) {
-  const { id } = await params
+  const { slug } = await params
   const supabase = await createClient()
   const {
     data: { user },
@@ -38,7 +38,7 @@ export default async function TeamDetailPage({ params }: TeamDetailPageProps) {
   }
 
   const roster = await prisma.rosters.findUnique({
-    where: { id },
+    where: { slug },
     include: {
       rosters_members: {
         include: {
@@ -68,7 +68,7 @@ export default async function TeamDetailPage({ params }: TeamDetailPageProps) {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/10">
         <div className="flex items-center gap-4">
           <Button asChild variant="outline" size="sm" className="h-9 w-9 p-0 rounded-full border-white/10">
-            <Link href="/dashboard/teams">
+            <Link href="/dashboard/rosters">
               <ArrowLeft className="size-4" />
             </Link>
           </Button>
@@ -91,7 +91,7 @@ export default async function TeamDetailPage({ params }: TeamDetailPageProps) {
 
         <div className="flex items-center gap-2">
           <Button asChild className="bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs">
-            <Link href="/dashboard/tournaments/explore">
+            <Link href="/dashboard/tournaments/explore" className="flex items-center">
               <Trophy className="size-3.5 mr-1.5" />
               Inscrire à un tournoi
             </Link>

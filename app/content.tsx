@@ -59,7 +59,7 @@ export default function Home() {
               <Link href="/login">Connexion</Link>
             </Button>
             <Button size="sm" className="hidden sm:inline-flex" asChild>
-              <Link href="/register">
+              <Link href="/register" className="flex items-center">
                 Rejoindre l&apos;arène
                 <ArrowRight className="size-4 ml-1.5" />
               </Link>
@@ -98,13 +98,13 @@ export default function Home() {
             {/* CTA Buttons */}
             <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
               <Button size="lg" className="h-12 px-8 text-base shadow-[0_0_30px_rgba(0,242,254,0.4)]" asChild>
-                <Link href="/register">
+                <Link href="/register" className="flex">
                   <Flame className="size-5 mr-2" />
                   Lancer un tournoi gratuitement
                 </Link>
               </Button>
               <Button size="lg" variant="outline" className="h-12 px-6 text-base" asChild>
-                <Link href="/dashboard">
+                <Link href="/dashboard" className="flex items-center">
                   Accéder au Dashboard
                   <ChevronRight className="size-4 ml-1" />
                 </Link>
@@ -375,7 +375,7 @@ export default function Home() {
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
               <Button size="lg" className="h-12 px-8 text-base shadow-[0_0_25px_rgba(0,242,254,0.4)]" asChild>
-                <Link href="/register">
+                <Link href="/register" className="flex items-center">
                   Créer mon compte organisateur
                   <ArrowRight className="size-4 ml-2" />
                 </Link>
@@ -405,7 +405,7 @@ export default function Home() {
             <Link href="/dashboard/tournaments/explore" className="hover:text-white transition-colors">
               Tournois
             </Link>
-            <Link href="/dashboard/structures/explore" className="hover:text-white transition-colors">
+            <Link href="/dashboard/clubs/explore" className="hover:text-white transition-colors">
               Structures
             </Link>
             <Link href="/dashboard/studio" className="hover:text-white transition-colors">

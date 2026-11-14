@@ -14,6 +14,7 @@ model bo_options {
   label              String               @db.VarChar
   is_default         Boolean?             @default(false)
   tournaments_stages tournaments_stages[]
+
   @@schema("public")
 }
 
@@ -23,6 +24,7 @@ model club_roles {
   label         String          @db.VarChar
   is_default    Boolean?        @default(false)
   clubs_members clubs_members[]
+
   @@schema("public")
 }
 
@@ -37,7 +39,8 @@ model clubs {
   updated_at    DateTime?       @updatedAt @db.Timestamp(6)
   deleted       Boolean         @default(false)
   clubs_members clubs_members[]
-  rosters       rosters[]
+  rosters       rosters[]       @relation("ClubToRosters")
+
   @@schema("public")
 }
 
@@ -63,6 +66,7 @@ model dispute_statuses {
   label          String           @db.VarChar
   is_default     Boolean?         @default(false)
   match_disputes match_disputes[]
+
   @@schema("public")
 }
 
@@ -72,6 +76,7 @@ model invitation_target_types {
   label       String        @db.VarChar
   is_default  Boolean?      @default(false)
   invitations invitations[]
+
   @@schema("public")
 }
 
@@ -91,6 +96,7 @@ model invitations {
   created_at              DateTime?               @default(now()) @db.Timestamp(6)
   users                   users                   @relation(fields: [inviter_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   invitation_target_types invitation_target_types @relation(fields: [target_type_code], references: [code], onDelete: NoAction, onUpdate: NoAction)
+
   @@schema("public")
 }
 
@@ -98,6 +104,7 @@ enum InvitationStatus {
   WAIT
   ACCEPTED
   REFUSED
+
   @@schema("public")
 }
 
@@ -131,6 +138,7 @@ model match_disputes {
   users_match_disputes_opened_by_user_idTousers  users?                   @relation("match_disputes_opened_by_user_idTousers", fields: [opened_by_user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   dispute_statuses                               dispute_statuses         @relation(fields: [status_code], references: [code], onDelete: NoAction, onUpdate: NoAction)
   match_dispute_messages                         match_dispute_messages[]
+
   @@schema("public")
 }
 
@@ -143,6 +151,7 @@ model match_dispute_messages {
 
   match_disputes match_disputes @relation(fields: [dispute_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   users          users          @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
   @@schema("public")
 }
 
@@ -155,6 +164,7 @@ model match_messages {
 
   tournaments_matches tournaments_matches @relation(fields: [match_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   users               users               @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
   @@schema("public")
 }
 
@@ -199,6 +209,7 @@ model match_map_vetos {
   veto_actions        veto_actions        @relation(fields: [action_code], references: [code], onDelete: NoAction, onUpdate: NoAction)
   tournaments_matches tournaments_matches @relation(fields: [match_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   rosters             rosters             @relation(fields: [roster_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
   @@schema("public")
 }
 
@@ -214,6 +225,7 @@ model match_media {
   tournaments_matches tournaments_matches @relation(fields: [match_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   match_media_types   match_media_types   @relation(fields: [media_type_code], references: [code], onDelete: NoAction, onUpdate: NoAction)
   users               users               @relation(fields: [uploaded_by_user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
   @@schema("public")
 }
 
@@ -223,6 +235,7 @@ model match_media_types {
   label       String        @db.VarChar
   is_default  Boolean?      @default(false)
   match_media match_media[]
+
   @@schema("public")
 }
 
@@ -232,6 +245,7 @@ model match_statuses {
   label               String                @db.VarChar
   is_default          Boolean?              @default(false)
   tournaments_matches tournaments_matches[]
+
   @@schema("public")
 }
 
@@ -246,6 +260,7 @@ model notifications {
   read_at    DateTime? @db.Timestamp(6)
   created_at DateTime? @default(now()) @db.Timestamp(6)
   users      users     @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
   @@schema("public")
 }
 
@@ -255,6 +270,7 @@ model overlay_types {
   label           String            @db.VarChar
   is_default      Boolean?          @default(false)
   studio_overlays studio_overlays[]
+
   @@schema("public")
 }
 
@@ -268,6 +284,7 @@ model rosters {
   created_at                                                        DateTime?                   @default(now()) @db.Timestamp(6)
   updated_at                                                        DateTime?                   @updatedAt @db.Timestamp(6)
   deleted                                                           Boolean                     @default(false)
+  club_id                                                           String                      @db.Uuid
   match_map_vetos                                                   match_map_vetos[]
   rosters_members                                                   rosters_members[]
   tournaments_match_games                                           tournaments_match_games[]
@@ -275,7 +292,9 @@ model rosters {
   tournaments_matches_tournaments_matches_roster2_idTorosters       tournaments_matches[]       @relation("tournaments_matches_roster2_idTorosters")
   tournaments_matches_tournaments_matches_winner_roster_idTorosters tournaments_matches[]       @relation("tournaments_matches_winner_roster_idTorosters")
   tournaments_registrations                                         tournaments_registrations[]
-  clubs                                                             clubs[]
+  clubs                                                             clubs                       @relation("ClubToRosters", fields: [club_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([club_id])
   @@schema("public")
 }
 
@@ -303,6 +322,7 @@ model sponsors {
   website_url         String?               @db.VarChar
   created_at          DateTime?             @default(now()) @db.Timestamp(6)
   tournament_sponsors tournament_sponsors[]
+
   @@schema("public")
 }
 
@@ -312,6 +332,7 @@ model squad_member_roles {
   label          String           @db.VarChar
   is_default     Boolean?         @default(false)
   squads_members squads_members[]
+
   @@schema("public")
 }
 
@@ -321,6 +342,7 @@ model squad_types {
   label      String   @db.VarChar
   is_default Boolean? @default(false)
   squads     squads[]
+
   @@schema("public")
 }
 
@@ -340,6 +362,7 @@ model squads {
   updated_at     DateTime?        @updatedAt @db.Timestamp(6)
   squad_types    squad_types      @relation(fields: [type_code], references: [code], onDelete: NoAction, onUpdate: NoAction)
   squads_members squads_members[]
+
   @@schema("public")
 }
 
@@ -361,6 +384,7 @@ model squads_members {
 enum SquadMemberStatus {
   INVITE
   JOINED
+
   @@schema("public")
 }
 
@@ -376,6 +400,7 @@ model studio_overlays {
   updated_at    DateTime?     @updatedAt @db.Timestamp(6)
   studios       studios       @relation(fields: [studio_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   overlay_types overlay_types @relation(fields: [type_code], references: [code], onDelete: NoAction, onUpdate: NoAction)
+
   @@schema("public")
 }
 
@@ -392,6 +417,7 @@ model studio_scenes_config {
   custom_css      String?
   updated_at      DateTime? @updatedAt @db.Timestamp(6)
   studios         studios   @relation(fields: [studio_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
   @@schema("public")
 }
 
@@ -410,6 +436,7 @@ model studios {
   tournaments_matches  tournaments_matches?   @relation(fields: [active_match_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   users                users                  @relation(fields: [owner_user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   tournaments          tournaments?           @relation(fields: [tournament_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
   @@schema("public")
 }
 
@@ -419,6 +446,7 @@ model team_roles {
   label           String            @db.VarChar
   is_default      Boolean?          @default(false)
   rosters_members rosters_members[]
+
   @@schema("public")
 }
 
@@ -428,6 +456,7 @@ model tournament_member_roles {
   label               String                @db.VarChar
   is_default          Boolean?              @default(false)
   tournaments_members tournaments_members[]
+
   @@schema("public")
 }
 
@@ -441,6 +470,7 @@ model tournament_prizes {
   percentage    Decimal?    @db.Decimal(5, 2)
   created_at    DateTime?   @default(now()) @db.Timestamp(6)
   tournaments   tournaments @relation(fields: [tournament_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
   @@schema("public")
 }
 
@@ -450,6 +480,7 @@ model tournament_registration_statuses {
   label                     String                      @db.VarChar
   is_default                Boolean?                    @default(false)
   tournaments_registrations tournaments_registrations[]
+
   @@schema("public")
 }
 
@@ -472,6 +503,7 @@ model tournament_stage_statuses {
   label              String               @db.VarChar
   is_default         Boolean?             @default(false)
   tournaments_stages tournaments_stages[]
+
   @@schema("public")
 }
 
@@ -481,6 +513,7 @@ model tournament_stage_types {
   label              String               @db.VarChar
   is_default         Boolean?             @default(false)
   tournaments_stages tournaments_stages[]
+
   @@schema("public")
 }
 
@@ -490,6 +523,7 @@ model tournament_statuses {
   label       String        @db.VarChar
   is_default  Boolean?      @default(false)
   tournaments tournaments[]
+
   @@schema("public")
 }
 
@@ -508,6 +542,7 @@ model tournament_streams {
   updated_at          DateTime?            @updatedAt @db.Timestamp(6)
   tournaments_matches tournaments_matches? @relation(fields: [match_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   tournaments         tournaments          @relation(fields: [tournament_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
   @@schema("public")
 }
 
@@ -517,6 +552,7 @@ model games {
   created_at  DateTime?     @default(now()) @db.Timestamp(6)
   updated_at  DateTime?     @updatedAt @db.Timestamp(6)
   tournaments tournaments[]
+
   @@schema("public")
 }
 
@@ -526,7 +562,7 @@ model tournaments {
   id                        String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   name                      String                      @db.VarChar
   slug                      String                      @unique @db.VarChar
-  game_id                   String                      @db.Uuid
+  game_id                   String?                     @db.Uuid
   status_code               String                      @db.VarChar
   format                    String?                     @db.VarChar
   platform                  String?                     @db.VarChar
@@ -551,6 +587,7 @@ model tournaments {
   tournaments_members       tournaments_members[]
   tournaments_registrations tournaments_registrations[]
   tournaments_stages        tournaments_stages[]
+
   @@schema("public")
 }
 
@@ -568,6 +605,7 @@ model tournaments_match_games {
   updated_at          DateTime?           @updatedAt @db.Timestamp(6)
   tournaments_matches tournaments_matches @relation(fields: [match_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   rosters             rosters?            @relation(fields: [winner_roster_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
   @@schema("public")
 }
 
@@ -602,6 +640,7 @@ model tournaments_matches {
   tournaments_stages                                    tournaments_stages        @relation(fields: [stage_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   match_statuses                                        match_statuses            @relation(fields: [status_code], references: [code], onDelete: NoAction, onUpdate: NoAction)
   rosters_tournaments_matches_winner_roster_idTorosters rosters?                  @relation("tournaments_matches_winner_roster_idTorosters", fields: [winner_roster_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
   @@schema("public")
 }
 
@@ -656,6 +695,7 @@ model tournaments_stages {
   tournament_stage_statuses tournament_stage_statuses @relation(fields: [status_code], references: [code], onDelete: NoAction, onUpdate: NoAction)
   tournaments               tournaments               @relation(fields: [tournament_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   tournament_stage_types    tournament_stage_types    @relation(fields: [type_code], references: [code], onDelete: NoAction, onUpdate: NoAction)
+
   @@schema("public")
 }
 
@@ -704,9 +744,9 @@ model stripe_subscriptions {
   updated_at                 DateTime  @updatedAt @db.Timestamp(6)
   users                      users     @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
+  @@unique([user_id, plan_id], where: raw("is_current = true"), map: "stripe_subscriptions_one_current_plan_per_user")
   @@index([user_id, is_current])
   @@index([user_id, plan_id, current_period_end])
-  @@unique([user_id, plan_id], where: raw("is_current = true"), map: "stripe_subscriptions_one_current_plan_per_user")
   @@schema("public")
 }
 
@@ -764,6 +804,7 @@ model users {
   stripe_subscriptions                                    stripe_subscriptions[]
   match_dispute_messages                                  match_dispute_messages[]
   admin_crm_contacts                                      admin_crm_contacts?
+
   @@schema("public")
 }
 
@@ -773,5 +814,6 @@ model veto_actions {
   label           String            @db.VarChar
   is_default      Boolean?          @default(false)
   match_map_vetos match_map_vetos[]
+
   @@schema("public")
 }

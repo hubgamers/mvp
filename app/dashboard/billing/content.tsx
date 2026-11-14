@@ -144,7 +144,7 @@ const pricingCategories: PricingCategory[] = [
       {
         name: "Pro",
         price: 49,
-        description: "Pour les structures qui organisent des événements à grande échelle.",
+        description: "Pour les clubs qui organisent des événements à grande échelle.",
         cta: "Choisir Organizer Pro",
         features: [
           "Tout ce qui est inclus dans Plus",
@@ -223,7 +223,7 @@ const pricingCategories: PricingCategory[] = [
       {
         name: "Enterprise",
         price: null,
-        description: "Pour les structures ayant des besoins spécifiques.",
+        description: "Pour les clubs ayant des besoins spécifiques.",
         cta: "Contacter notre équipe",
         enterprise: true,
         features: [

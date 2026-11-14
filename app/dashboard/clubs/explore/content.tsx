@@ -14,7 +14,7 @@ interface ExploreStructuresPageProps {
 
 export const metadata = {
   title: "Explorer les Structures Esport · HubGamers",
-  description: "Découvrez l'annuaire des clubs, associations et structures compétitives.",
+  description: "Découvrez l'annuaire des clubs, associations et clubs compétitives.",
 }
 
 export default async function ExploreStructuresPage({ searchParams }: ExploreStructuresPageProps) {
@@ -96,7 +96,7 @@ export default async function ExploreStructuresPage({ searchParams }: ExploreStr
         </div>
 
         <Button asChild className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs">
-          <Link href="/dashboard/structures/new">
+          <Link href="/dashboard/clubs/new" className="flex items-center">
             <Plus className="size-4 mr-1.5" />
             Créer ma structure
           </Link>
@@ -115,7 +115,7 @@ export default async function ExploreStructuresPage({ searchParams }: ExploreStr
         />
       </form>
 
-      {/* Liste des structures */}
+      {/* Liste des clubs */}
       {clubs.length === 0 ? (
         <div className="text-center py-16 rounded-2xl border border-dashed border-white/10 bg-black/20">
           <Building2 className="size-12 mx-auto text-muted-foreground mb-3 opacity-40" />
@@ -168,12 +168,12 @@ export default async function ExploreStructuresPage({ searchParams }: ExploreStr
 
               <CardFooter className="p-5 border-t border-white/5 flex items-center justify-between">
                 <Button asChild size="sm" variant="ghost" className="h-8 text-xs text-muted-foreground">
-                  <Link href={`/clubs/${club.slug}`}>
+                  <Link href={`/clubs/${club.slug}`} target="_blank">
                     Fiche publique
                   </Link>
                 </Button>
                 <Button asChild size="sm" variant="outline" className="h-8 text-xs border-white/10">
-                  <Link href={`/clubs/${club.slug}`}>
+                  <Link href={`/dashboard/clubs/${club.slug}`} className="flex items-center" target="_blank">
                     Voir le club
                     <ArrowRight className="size-3 ml-1" />
                   </Link>

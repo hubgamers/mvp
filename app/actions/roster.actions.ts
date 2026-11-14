@@ -9,6 +9,7 @@ interface SaveRosterInput {
     slug: string
     platform: string
     game: string
+    club_id: string
     deleted: boolean
 }
 
@@ -138,5 +139,94 @@ export async function removeRosterMember(data: RemoveRosterMemberInput) {
     } catch (error) {
         console.error("Erreur removeRosterMember:", error);
         return { success: false, message: "Impossible de supprimer le membre du roster." };
+    }
+}
+
+export async function getUserEligibleRosters(tournamentId: string) {
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return { success: false, message: "Non authentifié.", data: [] };
+
+    try {
+        const rosters = await prisma.rosters.findMany({
+            where: {
+                deleted: false,
+                rosters_members: {
+                    some: {
+                        user_id: user.id,
+                        role_code: "CAPTAIN",
+                    },
+                },
+            },
+            include: {
+                tournaments_registrations: {
+                    where: { tournament_id: tournamentId },
+                },
+                rosters_members: true,
+            },
+        });
+
+        return {
+            success: true,
+            message: "Rosters récupérés avec succès.",
+            data: rosters
+        };
+    } catch (error) {
+        console.error("Erreur getUserEligibleRosters:", error);
+        return {
+            success: false,
+            message: "Impossible de récupérer les rosters.",
+            data: []
+        };
+    }
+}
+
+export async function getRosterByUser() {
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return { success: false, message: "Non authentifié.", data: [] };
+
+    try {
+        const rosters = await prisma.rosters.findMany({
+            where: {
+                deleted: false,
+                rosters_members: {
+                    some: { user_id: user.id },
+                },
+            },
+            include: {
+                rosters_members: {
+                    include: {
+                        team_roles: true,
+                        users: { select: { id: true, display_name: true, email: true } },
+                    },
+                },
+                tournaments_registrations: {
+                    include: {
+                        tournaments: true,
+                    },
+                },
+                _count: {
+                    select: {
+                        rosters_members: true,
+                        tournaments_registrations: true,
+                    },
+                },
+            },
+            orderBy: { created_at: "desc" },
+        })
+
+        return {
+            success: true,
+            message: "Rosters récupérés avec succès.",
+            rosters
+        };
+    } catch (error) {
+        console.error("Erreur getUserEligibleRosters:", error);
+        return {
+            success: false,
+            message: "Impossible de récupérer les rosters.",
+            data: []
+        };
     }
 }

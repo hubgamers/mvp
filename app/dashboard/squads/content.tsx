@@ -83,13 +83,13 @@ async function DashboardSquadsContent() {
 
         <div className="flex items-center gap-2">
           <Button asChild variant="outline" className="border-white/10 text-xs">
-            <Link href="/dashboard/squads/explore">
+            <Link href="/dashboard/squads/explore" className="flex items-center">
               <Search className="size-3.5 mr-1.5" />
               Explorer les escouades
             </Link>
           </Button>
           <Button asChild className="bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs">
-            <Link href="/dashboard/squads/new">
+            <Link href="/dashboard/squads/new" className="flex items-center">
               <Plus className="size-4 mr-1.5" />
               Créer une escouade
             </Link>
@@ -106,7 +106,7 @@ async function DashboardSquadsContent() {
           </p>
           <div className="mt-5 flex items-center justify-center gap-3">
             <Button asChild className="bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs">
-              <Link href="/dashboard/squads/new">
+              <Link href="/dashboard/squads/new" className="flex items-center">
                 <Plus className="size-3.5 mr-1" />
                 Créer une escouade
               </Link>
@@ -192,7 +192,7 @@ async function DashboardSquadsContent() {
                     Statut : {myMembership?.status}
                   </span>
                   <Button asChild size="sm" className="h-8 text-xs bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold">
-                    <Link href={`/dashboard/squads/${squad.id}`}>
+                    <Link href={`/dashboard/squads/${squad.id}`} className="flex items-center">
                       Gérer
                       <ArrowRight className="size-3 ml-1" />
                     </Link>

@@ -28,7 +28,7 @@ project's installed `prisma` package, run `prisma skills sync` and re-read.
 Fuller documentation for everything here lives at prisma.io/docs; consult it
 when a concept needs more depth than this file carries.
 
-This file shares the platform's structures, hierarchies, relationships, and
+This file shares the platform's clubs, hierarchies, relationships, and
 workflows. It is not a CLI reference: commands appear only where a workflow
 needs them. To learn a command surface, run `prisma --help`, or
 `prisma <group> --help` for any group named below; most commands accept

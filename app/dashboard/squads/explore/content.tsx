@@ -77,7 +77,7 @@ export default async function ExploreSquadsPage({ searchParams }: ExploreSquadsP
         </div>
 
         <Button asChild className="bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs">
-          <Link href="/dashboard/squads/new">
+          <Link href="/dashboard/squads/new" className="flex items-center">
             <Plus className="size-4 mr-1.5" />
             Créer une annonce
           </Link>
@@ -215,7 +215,7 @@ export default async function ExploreSquadsPage({ searchParams }: ExploreSquadsP
                     {joinedCount} joueur(s) connecté(s)
                   </span>
                   <Button asChild size="sm" className="h-8 text-xs bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold">
-                    <Link href={`/dashboard/squads/${squad.id}`}>
+                    <Link href={`/dashboard/squads/${squad.id}`} className="flex items-center">
                       Voir l&apos;escouade
                       <ArrowRight className="size-3 ml-1" />
                     </Link>

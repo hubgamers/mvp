@@ -58,7 +58,7 @@ export function TournamentRegisterButton({
           Vous devez être capitaine d&apos;une lineup pour l&apos;inscrire.
         </p>
         <Button asChild size="sm" variant="outline" className="w-full text-xs">
-          <Link href="/dashboard/teams/new">Créer une lineup</Link>
+          <Link href="/dashboard/rosters/new">Créer une lineup</Link>
         </Button>
       </div>
     )

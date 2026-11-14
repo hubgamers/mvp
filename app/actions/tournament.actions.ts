@@ -278,92 +278,44 @@ export async function getGameListFromTournaments() {
     }
 }
 
-export async function getTournamentDetail(id: string, slug: string = '') {
+export async function getTournamentDetail(id?: string, slug: string = '') {
     try {
+        // Si l'id est vide, une chaîne vide, ou invalide, on évite de faire planter Prisma
+        const hasValidId = id && id.trim() !== "";
+        const hasValidSlug = slug && slug.trim() !== "";
+
+        if (!hasValidId && !hasValidSlug) {
+            return null;
+        }
+
         const tournamentData = await prisma.tournaments.findUnique({
-            where: { id, slug },
+            // Si tu cherches avec findUnique, la clause where doit correspondre à une unique constraint (comme id ou slug seuls)
+            // Si tu veux chercher par l'un OU l'autre, utilise findFirst :
+            where: hasValidId ? { id } : { slug },
             include: {
                 game: true,
                 tournament_statuses: true,
-                tournaments_members: {
-                    include: {
-                        tournament_member_roles: true,
-                        users: { select: { id: true, display_name: true, email: true } },
-                    },
-                },
                 tournaments_registrations: {
                     include: {
+                        rosters: true, // <- On remplace 'user' par 'rosters'
                         tournament_registration_statuses: true,
-                        rosters: {
-                            include: {
-                                rosters_members: {
-                                    include: {
-                                        team_roles: true,
-                                        users: { select: { display_name: true } },
-                                    },
-                                },
-                            },
-                        },
                     },
-                    orderBy: { created_at: "asc" },
-                },
-                tournaments_stages: {
-                    include: {
-                        tournament_stage_types: true,
-                        tournament_stage_statuses: true,
-                        bo_options: true,
-                        tournaments_matches: {
-                            include: {
-                                match_statuses: true,
-                                rosters_tournaments_matches_roster1_idTorosters: true,
-                                rosters_tournaments_matches_roster2_idTorosters: true,
-                                rosters_tournaments_matches_winner_roster_idTorosters: true,
-                                tournaments_match_games: true,
-                            },
-                            orderBy: { round_number: "asc" },
-                        },
-                    },
-                    orderBy: { created_at: "asc" },
-                },
-                tournament_sponsors: {
-                    include: { sponsors: true },
                 },
                 tournament_streams: true,
-                tournament_prizes: {
-                    orderBy: { position: "asc" },
-                },
+                tournaments_members: true,
+                tournaments_stages: true,
+                tournament_sponsors: {
+                    include: {
+                        sponsors: true
+                    }
+                }
             },
-        })
-
-        if (!tournamentData) {
-            return {
-                success: false,
-                message: "Tournoi introuvable.",
-                tournament: null,
-            }
-        }
-
-        // 2. Récupérer les invitations en attente pour ce tournoi
-        const invitations = await prisma.invitations.findMany({
-            where: {
-                target_id: id,
-                status: "WAIT",
-            }
         });
 
-        const tournament = {
-            ...tournamentData,
-            invitations
-        }
-
-        return {
-            success: true,
-            message: "Affichage des tournois avec succès.",
-            tournament: tournament
-        };
+        return tournamentData;
     } catch (error) {
-        console.error("Erreur getTournamentDetail:", error);
-        return { success: false, message: "Impossible d'afficher les tournois.", games: [] };
+        console.error("Error fetching tournament detail:", error);
+        return null;
     }
 }
 
@@ -412,3 +364,40 @@ export async function resetTournament(tournamentId: string) {
         return { success: false, message: "Erreur lors de la réinitialisation du tournoi." }
     }
 }
+
+export async function getTournamentsByUser() {
+    const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return { success: false, message: "Non authentifié." }
+
+    try {
+
+        const tournaments = await prisma.tournaments.findMany({
+            where: {
+                tournaments_members: {
+                    some: { user_id: user.id },
+                },
+            },
+            include: {
+                tournaments_stages: {
+                    include: {
+                        tournaments_matches: {
+                            include: {
+                                rosters_tournaments_matches_roster1_idTorosters: true,
+                                rosters_tournaments_matches_roster2_idTorosters: true,
+                            },
+                        },
+                    },
+                },
+            },
+        })
+        return {
+            success: true,
+            message: "Affichage des tournois avec succès.",
+            tournaments
+        };
+    } catch (error) {
+        console.error("Erreur resetTournament:", error)
+        return { success: false, message: "Erreur lors de la réinitialisation du tournoi." }
+    }
+} 

@@ -1,8 +1,6 @@
 import Link from "next/link"
 import { Suspense } from "react"
 import { notFound } from "next/navigation"
-import { createClient } from "@/utils/supabase/server"
-import { prisma } from "@/lib/prisma"
 import {
   Trophy,
   Users,
@@ -20,47 +18,14 @@ import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { TournamentRegisterButton } from "./tournament-register-button"
 import { getTournamentEntitlements } from "@/lib/plans"
-import { tournaments_matches, tournaments_stages } from "@prisma/client"
 import { getTournamentDetail } from "@/app/actions/tournament.actions"
+import { getUserEligibleRosters } from "@/app/actions/roster.actions"
+import { getUserProfile } from "@/app/actions/user.actions"
 
 interface TournamentPublicPageProps {
   params: Promise<{
     slug: string
   }>
-}
-
-// Définition de l'interface pour un roster éligible utilisateur
-interface RosterMember {
-  user_id: string
-  role_code: string
-}
-
-interface TournamentRegistrationRef {
-  tournament_id: string
-}
-
-interface UserRoster {
-  id: string
-  name: string
-  game?: string | null
-  deleted: boolean
-  rosters_members: RosterMember[]
-  tournaments_registrations: TournamentRegistrationRef[]
-}
-
-export async function generateMetadata({ params }: TournamentPublicPageProps) {
-  const { slug } = await params
-  const tournament = await prisma.tournaments.findUnique({
-    where: { slug },
-    select: { name: true, game: { select: { name: true } } },
-  })
-
-  if (!tournament) return { title: "Tournoi introuvable · HubGamers" }
-
-  return {
-    title: `${tournament.name} (${tournament.game?.name || "Esport"}) · HubGamers`,
-    description: `Rejoignez le tournoi officiel ${tournament.name} sur HubGamers.`,
-  }
 }
 
 export default function TournamentPublicPage(props: TournamentPublicPageProps) {
@@ -73,18 +38,13 @@ export default function TournamentPublicPage(props: TournamentPublicPageProps) {
 
 async function TournamentPublicPageContent({ params }: TournamentPublicPageProps) {
   const { slug } = await params
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
 
-  const response = await getTournamentDetail('', slug)
+  const tournament = await getTournamentDetail('', slug)
 
-  if (!response.success || !response.tournament) {
+  if (!tournament) {
     notFound()
   }
-
-  const tournament = response.tournament
+  const user = await getUserProfile();
 
   const entitlements = await getTournamentEntitlements(user?.id ?? "", tournament.id)
   const registrationLimit = Math.min(
@@ -95,35 +55,17 @@ async function TournamentPublicPageContent({ params }: TournamentPublicPageProps
   )
 
   // Récupérer les rosters éligibles si l'utilisateur est connecté et capitaine
-  let userRosters: UserRoster[] = []
-  if (user) {
-    userRosters = await prisma.rosters.findMany({
-      where: {
-        deleted: false,
-        rosters_members: {
-          some: {
-            user_id: user.id,
-            role_code: "CAPTAIN",
-          },
-        },
-      },
-      include: {
-        tournaments_registrations: {
-          where: { tournament_id: tournament.id },
-        },
-        rosters_members: true,
-      },
-    })
-  }
+  const rostersResponse = await getUserEligibleRosters(tournament.id);
+  const userRosters = rostersResponse.data;
 
   return (
     <div className="min-h-screen bg-[#07090e] text-slate-100">
       {/* Header public */}
-      <header className="border-b border-white/[0.08] bg-black/60 backdrop-blur-xl sticky top-0 z-50">
+      <header className="border-b border-white/[0.08] bg-black/65 backdrop-blur-xl sticky top-0 z-50">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <div className="flex items-center gap-4">
             <Button asChild variant="ghost" size="sm" className="text-xs text-muted-foreground">
-              <Link href="/tournaments">
+              <Link href="/tournaments" className="flex items-center">
                 <ArrowLeft className="size-4 mr-1.5" />
                 Retour aux tournois
               </Link>
@@ -259,12 +201,12 @@ async function TournamentPublicPageContent({ params }: TournamentPublicPageProps
               </CardTitle>
             </CardHeader>
             <CardContent className="p-5 pt-2 text-xs space-y-2">
-              {tournament.tournament_prizes.length === 0 ? (
+              {!tournament.tournament_prizes || tournament.tournament_prizes.length === 0 ? (
                 <div className="text-muted-foreground py-2">
                   1er : 100% du Cashprize ({tournament.cashprize ? `${Number(tournament.cashprize)} €` : "0 €"})
                 </div>
               ) : (
-                tournament.tournament_prizes.map((p) => (
+                tournament.tournament_prizes.map((p: any) => (
                   <div key={p.id} className="flex justify-between py-1.5 border-b border-white/5">
                     <span className="text-white font-medium">Top {p.position}</span>
                     <span className="text-amber-400 font-bold">{Number(p.amount)} €</span>
@@ -290,7 +232,7 @@ async function TournamentPublicPageContent({ params }: TournamentPublicPageProps
         </div>
 
         {/* SECTION VISUELLE : POULES ET BRACKETS PAR ÉTAPE */}
-        {tournament.tournaments_stages.length > 0 && (
+        {tournament.tournaments_stages && tournament.tournaments_stages.length > 0 && (
           <div className="space-y-6">
             <div className="flex items-center justify-between">
               <h2 className="text-xl font-bold text-white flex items-center gap-2">
@@ -300,7 +242,7 @@ async function TournamentPublicPageContent({ params }: TournamentPublicPageProps
             </div>
 
             <div className="space-y-8">
-              {tournament.tournaments_stages.map((stage) => {
+              {tournament.tournaments_stages.map((stage: any) => {
                 const isGroup =
                   stage.type_code?.includes("ROUND_ROBIN") ||
                   stage.type_code?.includes("GROUP") ||
@@ -308,20 +250,18 @@ async function TournamentPublicPageContent({ params }: TournamentPublicPageProps
                 const isBracket =
                   stage.type_code?.includes("ELIMINATION") || stage.type_code?.includes("BRACKET")
 
-                // Regroupement par Poule (si présent dans group_name ou métadonnées)
-                const poolsMap: Record<string, typeof stage.tournaments_matches> = {}
-                if (isGroup) {
-                  stage.tournaments_matches.forEach((m: tournaments_stages) => {
+                const poolsMap: Record<string, any[]> = {}
+                if (isGroup && stage.tournaments_matches) {
+                  stage.tournaments_matches.forEach((m: any) => {
                     const poolName = m.group_name || m.pool_name || "Poule A"
                     if (!poolsMap[poolName]) poolsMap[poolName] = []
                     poolsMap[poolName].push(m)
                   })
                 }
 
-                // Regroupement par Tour / Round pour le Bracket
-                const roundsMap: Record<number, typeof stage.tournaments_matches> = {}
-                if (isBracket) {
-                  stage.tournaments_matches.forEach((m: tournaments_stages) => {
+                const roundsMap: Record<number, any[]> = {}
+                if (isBracket && stage.tournaments_matches) {
+                  stage.tournaments_matches.forEach((m: any) => {
                     const r = m.round_number || m.round || 1
                     if (!roundsMap[r]) roundsMap[r] = []
                     roundsMap[r].push(m)
@@ -346,17 +286,16 @@ async function TournamentPublicPageContent({ params }: TournamentPublicPageProps
                         <h3 className="text-lg font-bold text-white">{stage.name}</h3>
                       </div>
                       <Badge variant="secondary" className="text-xs bg-white/5">
-                        {stage.tournaments_matches.length} match(s) généré(s)
+                        {stage.tournaments_matches?.length || 0} match(s) généré(s)
                       </Badge>
                     </div>
 
-                    {stage.tournaments_matches.length === 0 ? (
+                    {!stage.tournaments_matches || stage.tournaments_matches.length === 0 ? (
                       <div className="text-center py-8 text-muted-foreground text-xs">
                         Aucun match généré pour le moment dans cette étape.
                       </div>
                     ) : (
                       <>
-                        {/* VISUEL BRACKET / ARBRE D'ÉLIMINATION */}
                         {isBracket && (
                           <div className="overflow-x-auto pb-4">
                             <div className="flex items-start gap-8 min-w-max p-2">
@@ -366,7 +305,6 @@ async function TournamentPublicPageContent({ params }: TournamentPublicPageProps
 
                                 return (
                                   <div key={roundNum} className="w-64 flex flex-col space-y-4 shrink-0">
-                                    {/* Titre du Tour */}
                                     <div className="text-center p-2 rounded-lg bg-cyan-950/40 border border-cyan-500/20 text-cyan-400 font-mono text-xs font-bold uppercase tracking-wider">
                                       {isFinalRound
                                         ? "Grande Finale"
@@ -375,9 +313,8 @@ async function TournamentPublicPageContent({ params }: TournamentPublicPageProps
                                           : `Tour ${roundNum}`}
                                     </div>
 
-                                    {/* Liste des matchs du tour */}
                                     <div className="flex flex-col justify-around h-full space-y-6 py-2">
-                                      {matches.map((m: tournaments_matches) => {
+                                      {matches.map((m: any) => {
                                         const team1Name = m.rosters_tournaments_matches_roster1_idTorosters?.name || "TBD"
                                         const team2Name = m.rosters_tournaments_matches_roster2_idTorosters?.name || "TBD"
                                         const matchTime = m.scheduled_at || m.start_at
@@ -401,11 +338,10 @@ async function TournamentPublicPageContent({ params }: TournamentPublicPageProps
 
                                               <div className="flex items-center gap-1.5">
                                                 <span
-                                                  className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${
-                                                    m.status_code === "LIVE"
+                                                  className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${m.status_code === "LIVE"
                                                       ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 animate-pulse"
                                                       : "bg-white/5 text-slate-400"
-                                                  }`}
+                                                    }`}
                                                 >
                                                   {m.match_statuses?.label || m.status_code}
                                                 </span>
@@ -413,13 +349,11 @@ async function TournamentPublicPageContent({ params }: TournamentPublicPageProps
                                               </div>
                                             </div>
 
-                                            {/* Équipe 1 */}
                                             <div
-                                              className={`p-2 rounded-lg flex items-center justify-between text-xs transition-colors ${
-                                                m.winner_roster_id && m.winner_roster_id === m.roster1_id
+                                              className={`p-2 rounded-lg flex items-center justify-between text-xs transition-colors ${m.winner_roster_id && m.winner_roster_id === m.roster1_id
                                                   ? "bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-bold"
                                                   : "bg-white/5 text-white"
-                                              }`}
+                                                }`}
                                             >
                                               <span className="truncate">{team1Name}</span>
                                               {m.roster1_score !== null && (
@@ -429,13 +363,11 @@ async function TournamentPublicPageContent({ params }: TournamentPublicPageProps
                                               )}
                                             </div>
 
-                                            {/* Équipe 2 */}
                                             <div
-                                              className={`p-2 rounded-lg flex items-center justify-between text-xs transition-colors ${
-                                                m.winner_roster_id && m.winner_roster_id === m.roster2_id
+                                              className={`p-2 rounded-lg flex items-center justify-between text-xs transition-colors ${m.winner_roster_id && m.winner_roster_id === m.roster2_id
                                                   ? "bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-bold"
                                                   : "bg-white/5 text-white"
-                                              }`}
+                                                }`}
                                             >
                                               <span className="truncate">{team2Name}</span>
                                               {m.roster2_score !== null && (
@@ -455,7 +387,6 @@ async function TournamentPublicPageContent({ params }: TournamentPublicPageProps
                           </div>
                         )}
 
-                        {/* VISUEL SÉPARÉ PAR POULE / GROUPE */}
                         {isGroup && (
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                             {Object.entries(poolsMap).map(([poolName, matches]) => (
@@ -474,7 +405,7 @@ async function TournamentPublicPageContent({ params }: TournamentPublicPageProps
                                 </div>
 
                                 <div className="space-y-2">
-                                  {matches.map((m: tournaments_matches) => {
+                                  {matches.map((m: any) => {
                                     const matchTime = m.scheduled_at
 
                                     return (
@@ -544,7 +475,7 @@ async function TournamentPublicPageContent({ params }: TournamentPublicPageProps
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-              {tournament.tournaments_registrations.map((reg) => (
+              {tournament.tournaments_registrations.map((reg: any) => (
                 <div
                   key={reg.roster_id}
                   className="p-4 rounded-xl bg-card/40 border border-white/10 hover:border-white/20 transition-colors space-y-2"

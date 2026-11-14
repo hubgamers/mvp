@@ -48,14 +48,14 @@ export default function DashboardLayout({
               className="hidden md:inline-flex text-xs h-8"
               asChild
             >
-              <Link href="/dashboard/studio">
+              <Link href="/dashboard/studio" className="flex items-center">
                 <Clapperboard className="size-3.5 mr-1.5 text-purple-400" />
                 Studio OBS
               </Link>
             </Button>
 
             <Button size="sm" className="h-8 text-xs font-semibold" asChild>
-              <Link href="/dashboard/tournaments/new">
+              <Link href="/dashboard/tournaments/new" className="flex items-center">
                 <Plus className="size-3.5 mr-1" />
                 Nouveau tournoi
               </Link>

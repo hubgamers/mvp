@@ -19,7 +19,7 @@ A **Prisma App** is a tree of typed declarations composed in TypeScript and
 handed to the `prisma` CLI, which has two Composer commands: `prisma deploy`
 and `prisma dev`. Teardown and logs are not commands; they are the `destroy`
 and `log` operations of `@prisma/composer/control`, called from a script.
-This file covers structures, hierarchies, relationships, and workflows: the
+This file covers clubs, hierarchies, relationships, and workflows: the
 concepts you cannot observe from the code or the CLI's help output. It is not
 a CLI reference; discover each command's flags with `prisma <command> --help`
 rather than inferring them. The Prisma platform moves fast, so treat this file as the

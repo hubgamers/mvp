@@ -226,7 +226,7 @@ export default function PublicTeamsPage() {
   const [recruitingOnly, setRecruitingOnly] = useState(false);
   const [selectedTeamModal, setSelectedTeamModal] = useState<Team | null>(null);
 
-  // Filtered teams computation
+  // Filtered rosters computation
   const filteredTeams = useMemo(() => {
     return MOCK_TEAMS.filter((team) => {
       const matchesSearch =
@@ -318,7 +318,7 @@ export default function PublicTeamsPage() {
                   Équipes & <span className="bg-gradient-to-r from-cyan-400 via-blue-400 to-purple-500 bg-clip-text text-transparent">Clubs Esport</span>
                 </h1>
                 <p className="mt-2 text-slate-400 text-sm sm:text-base max-w-xl">
-                  Découvrez les structures et rosters esport compétitifs. Postulez pour rejoindre une équipe ou défiez les meilleurs clubs de la région.
+                  Découvrez les clubs et rosters esport compétitifs. Postulez pour rejoindre une équipe ou défiez les meilleurs clubs de la région.
                 </p>
               </div>
 

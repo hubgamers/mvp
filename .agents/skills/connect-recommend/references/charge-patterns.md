@@ -194,7 +194,7 @@ const refund = await stripe.refunds.create({
 
 #### How it works
 
-The charge and transfer are separate API calls. This gives maximum flexibility — you can split a single payment across multiple connected accounts, delay transfers, or create complex fee structures.
+The charge and transfer are separate API calls. This gives maximum flexibility — you can split a single payment across multiple connected accounts, delay transfers, or create complex fee clubs.
 
 #### Code pattern
 
@@ -291,7 +291,7 @@ await stripe.transfers.createReversal('tr_seller_b', {
 - Delayed payouts (hold funds, transfer later)
 - Hold-and-release / delivery-gated payout (payment precedes delivery, platform releases funds on confirmation)
 - Delivery-gated payouts (collect payment now, transfer to seller after fulfillment)
-- Complex fee structures or splits
+- Complex fee clubs or splits
 - When you need maximum control over fund flow timing
 - Crowdfunding-style platforms
 

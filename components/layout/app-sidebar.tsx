@@ -58,15 +58,15 @@ const navigation = [
       },
       {
         title: "Structures",
-        url: "/dashboard/structures",
+        url: "/dashboard/clubs",
         icon: <Building2 className="size-4 text-emerald-400" />,
         items: [
-          { title: "Explorer les clubs", url: "/dashboard/structures/explore" },
-          { title: "Mes structures", url: "/dashboard/structures" },
-          { title: "Nouvelle structure", url: "/dashboard/structures/new" },
+          { title: "Explorer les clubs", url: "/dashboard/clubs/explore" },
+          { title: "Mes clubs", url: "/dashboard/clubs" },
+          { title: "Nouvelle structure", url: "/dashboard/clubs/new" },
         ],
       },
-      { title: "Mes Équipes & Lineups", url: "/dashboard/teams", icon: <UsersRound className="size-4 text-purple-400" /> },
+      { title: "Mes Équipes & Lineups", url: "/dashboard/rosters", icon: <UsersRound className="size-4 text-purple-400" /> },
       {
         title: "Squads & LFG",
         url: "/dashboard/squads",

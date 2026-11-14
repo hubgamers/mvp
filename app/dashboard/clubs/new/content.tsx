@@ -66,7 +66,7 @@ export default function NewStructurePage() {
       })) as ActionResponse
 
       if (res.success) {
-        router.push(`/dashboard/structures/${res.club?.id || ""}`)
+        router.push(`/dashboard/clubs/${res.club?.id || ""}`)
         router.refresh()
       } else {
         setError(res.message)
@@ -83,7 +83,7 @@ export default function NewStructurePage() {
     <div className="flex flex-1 flex-col gap-6 p-6 lg:p-8 max-w-3xl mx-auto w-full">
       <div className="flex items-center gap-4">
         <Button asChild variant="outline" size="sm" className="h-9 w-9 p-0 rounded-full border-white/10">
-          <Link href="/dashboard/structures">
+          <Link href="/dashboard/clubs">
             <ArrowLeft className="size-4" />
           </Link>
         </Button>
@@ -174,7 +174,7 @@ export default function NewStructurePage() {
 
           <CardFooter className="p-6 border-t border-white/10 flex items-center justify-between">
             <Button asChild variant="ghost" className="text-xs text-muted-foreground">
-              <Link href="/dashboard/structures">Annuler</Link>
+              <Link href="/dashboard/clubs">Annuler</Link>
             </Button>
             <Button
               type="submit"

@@ -22,10 +22,20 @@ const POPULAR_GAMES = [
   "Rainbow Six Siege",
 ]
 
+interface Club {
+  id: string
+  name: string
+}
+
+interface NewTeamClientProps {
+  clubs: Club[]
+}
+
 interface SuccessResponse {
   success: true
   roster?: {
     id: string
+    slug?: string
   }
   message?: string
 }
@@ -37,7 +47,7 @@ interface ErrorResponse {
 
 type ActionResponse = SuccessResponse | ErrorResponse
 
-export default function NewTeamPage() {
+export default function NewTeamClient({ clubs }: NewTeamClientProps) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -46,6 +56,7 @@ export default function NewTeamPage() {
   const [slug, setSlug] = useState("")
   const [game, setGame] = useState("Valorant")
   const [platform, setPlatform] = useState("PC")
+  const [club_id, setClubId] = useState(clubs[0]?.id || "")
 
   const handleNameChange = (val: string) => {
     setName(val)
@@ -64,6 +75,11 @@ export default function NewTeamPage() {
       return
     }
 
+    if (!club_id) {
+      setError("Veuillez sélectionner un club pour rattacher votre équipe.")
+      return
+    }
+
     setLoading(true)
     setError(null)
 
@@ -73,11 +89,12 @@ export default function NewTeamPage() {
         slug,
         game,
         platform,
+        club_id,
         deleted: false,
       })) as ActionResponse
 
       if (res.success) {
-        router.push(`/dashboard/teams/${res.roster?.id || ""}`)
+        router.push(`/dashboard/rosters/${res.roster?.slug || slug}`)
         router.refresh()
       } else {
         setError(res.message)
@@ -93,8 +110,8 @@ export default function NewTeamPage() {
   return (
     <div className="flex flex-1 flex-col gap-6 p-6 lg:p-8 max-w-3xl mx-auto w-full">
       <div className="flex items-center gap-4">
-        <Button asChild variant="outline" size="sm" className="h-9 w-9 p-0 rounded-full border-white/10">
-          <Link href="/dashboard/teams">
+        <Button asChild variant="outline" size="sm" className="h-9 w-9 p-0 rounded-full border-white/15">
+          <Link href="/dashboard/rosters">
             <ArrowLeft className="size-4" />
           </Link>
         </Button>
@@ -152,6 +169,24 @@ export default function NewTeamPage() {
               />
             </div>
 
+            <div className="space-y-2">
+              <Label htmlFor="club" className="text-xs font-semibold">Club de rattachement *</Label>
+              <select
+                id="club"
+                value={club_id}
+                onChange={(e) => setClubId(e.target.value)}
+                className="w-full h-10 px-3 rounded-md bg-black/40 border border-white/10 text-sm text-white focus:outline-none focus:ring-2 focus:ring-purple-400"
+                required
+              >
+                <option value="" disabled>-- Sélectionner un club --</option>
+                {clubs.map((club) => (
+                  <option key={club.id} value={club.id}>
+                    {club.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
               <div className="space-y-2">
                 <Label htmlFor="game" className="text-xs font-semibold">Jeu principal</Label>
@@ -190,7 +225,7 @@ export default function NewTeamPage() {
 
           <CardFooter className="p-6 border-t border-white/10 flex items-center justify-between">
             <Button asChild variant="ghost" className="text-xs text-muted-foreground">
-              <Link href="/dashboard/teams">Annuler</Link>
+              <Link href="/dashboard/rosters">Annuler</Link>
             </Button>
             <Button
               type="submit"

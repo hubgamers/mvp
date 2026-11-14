@@ -1,6 +1,5 @@
 import Link from "next/link"
-import { notFound, redirect } from "next/navigation"
-import { createClient } from "@/utils/supabase/server"
+import { notFound } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import {
   Users,
@@ -24,6 +23,7 @@ import { TournamentStagesTab } from "./TournamentStagesTab"
 import { TournamentRegistrationsTab } from "./TournamentRegistrationsTab"
 import { TournamentMatchesTab } from "./TournamentMatchesTab"
 import { getTournamentEntitlements } from "@/lib/plans"
+import { getUserProfile } from "@/app/actions/user.actions"
 
 interface TournamentDetailPageProps {
   params: Promise<{
@@ -33,28 +33,21 @@ interface TournamentDetailPageProps {
 
 export default async function TournamentDetailPage({ params }: TournamentDetailPageProps) {
   const { id } = await params
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  if (!user) {
-    redirect("/login")
-  }
 
   // Récupération en parallèle du tournoi et des données de référence pour les étapes
-  const [tournamentRes, stageTypes, boOptions, stageStatuses] = await Promise.all([
+  const [tournamentRes, stageTypes, boOptions, stageStatuses, user] = await Promise.all([
     getTournamentDetail(id),
     prisma.tournament_stage_types.findMany(),
     prisma.bo_options.findMany(),
     prisma.tournament_stage_statuses.findMany(),
+    getUserProfile()
   ])
 
-  const rawTournament = tournamentRes.tournament;
-
-  if (!rawTournament) {
+  if (tournamentRes === null) {
     notFound()
   }
+
+  const rawTournament = tournamentRes;
 
   const tournament = {
     ...rawTournament,
@@ -116,20 +109,20 @@ export default async function TournamentDetailPage({ params }: TournamentDetailP
         <div className="flex flex-wrap items-center gap-2">
           {isAdmin && (
             <Button asChild variant="outline" size="sm" className="border-white/10 text-xs">
-              <Link href={`/tournaments/${tournament.slug}/edit`}>
+              <Link href={`/tournaments/${tournament.slug}/edit`} className="flex items-center">
                 <Edit className="size-3.5 mr-1.5" />
                 Editer
               </Link>
             </Button>
           )}
           <Button asChild variant="outline" size="sm" className="border-white/10 text-xs">
-            <Link href={`/tournaments/${tournament.slug}`} target="_blank">
+            <Link href={`/tournaments/${tournament.slug}`} target="_blank" className="flex items-center">
               <ExternalLink className="size-3.5 mr-1.5" />
               Page publique
             </Link>
           </Button>
           <Button asChild size="sm" className="bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold">
-            <Link href={`/dashboard/studio?tournament_id=${tournament.id}`}>
+            <Link href={`/dashboard/studio?tournament_id=${tournament.id}`} className="flex items-center">
               <Tv className="size-3.5 mr-1.5" />
               Studio OBS
             </Link>

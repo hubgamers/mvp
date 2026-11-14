@@ -12,6 +12,8 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card"
 import { getClubEntitlements } from "@/lib/plans"
+import { getClubsByUser } from "@/app/actions/club.actions"
+import { getUserProfile } from "@/app/actions/user.actions"
 
 export const metadata = {
   title: "Mes Structures Esport · HubGamers",
@@ -19,40 +21,11 @@ export const metadata = {
 }
 
 export default async function DashboardStructuresPage() {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  if (!user) {
-    redirect("/login")
-  }
+  const user = (await getUserProfile()).user;
 
   // Structures dont l'utilisateur est membre
-  const userClubs = await prisma.clubs.findMany({
-    where: {
-      deleted: false,
-      clubs_members: {
-        some: { user_id: user.id },
-      },
-    },
-    include: {
-      clubs_members: {
-        include: {
-          club_roles: true,
-          users: { select: { display_name: true, email: true } },
-        },
-      },
-      rosters: true,
-      _count: {
-        select: {
-          clubs_members: true,
-          rosters: true,
-        },
-      },
-    },
-    orderBy: { created_at: "desc" },
-  })
+  const userClubs = (await getClubsByUser()).clubs;
+
   const clubsWithEntitlements = await Promise.all(
     userClubs.map(async (club) => ({
       ...club,
@@ -83,13 +56,13 @@ export default async function DashboardStructuresPage() {
 
         <div className="flex items-center gap-2">
           <Button asChild variant="outline" className="border-white/10 text-xs">
-            <Link href="/dashboard/structures/explore">
+            <Link href="/dashboard/clubs/explore" className="flex items-center">
               <Search className="size-3.5 mr-1.5" />
               Explorer l&apos;annuaire
             </Link>
           </Button>
           <Button asChild className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs">
-            <Link href="/dashboard/structures/new">
+            <Link href="/dashboard/clubs/new" className="flex items-center">
               <Plus className="size-4 mr-1.5" />
               Créer une structure
             </Link>
@@ -106,7 +79,7 @@ export default async function DashboardStructuresPage() {
           </p>
           <div className="mt-5 flex items-center justify-center gap-3">
             <Button asChild className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs">
-              <Link href="/dashboard/structures/new">
+              <Link href="/dashboard/clubs/new" className="flex items-center">
                 <Plus className="size-3.5 mr-1" />
                 Fonder mon club
               </Link>
@@ -173,7 +146,7 @@ export default async function DashboardStructuresPage() {
                     </Link>
                   </Button>
                   <Button asChild size="sm" className="h-8 text-xs bg-emerald-600 hover:bg-emerald-500 text-white font-semibold">
-                    <Link href={`/dashboard/structures/${club.id}`}>
+                    <Link href={`/dashboard/clubs/${club.slug}`} className="flex items-center">
                       Gérer
                       <ArrowRight className="size-3 ml-1" />
                     </Link>

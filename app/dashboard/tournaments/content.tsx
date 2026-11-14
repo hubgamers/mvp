@@ -56,7 +56,7 @@ export default async function MyTournamentsPage({ searchParams }: MyTournamentsP
           </p>
         </div>
         <Button asChild className="bg-gradient-to-r from-amber-500 to-yellow-600 text-slate-950 font-bold hover:opacity-90">
-          <Link href="/dashboard/tournaments/new">
+          <Link href="/dashboard/tournaments/new" className="flex items-center">
             <Plus className="size-4 mr-1.5" />
             Créer mon tournoi
           </Link>
@@ -191,7 +191,7 @@ export default async function MyTournamentsPage({ searchParams }: MyTournamentsP
                     </Link>
                   </Button>
                   <Button asChild size="sm" className="h-8 text-xs bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold">
-                    <Link href={`/dashboard/tournaments/${t.id}`}>
+                    <Link href={`/dashboard/tournaments/${t.id}`} className="flex items-center">
                       Détails
                       <ArrowRight className="size-3 ml-1" />
                     </Link>

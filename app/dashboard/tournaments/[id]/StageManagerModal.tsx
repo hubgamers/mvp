@@ -27,12 +27,12 @@ interface StageManagerModalProps {
 }
 
 // Fonction utilitaire pure pour générer une répartition équilibrée
-function createBalancedPools(teams: rosters[], count: number): Record<string, rosters[]> {
+function createBalancedPools(rosters: rosters[], count: number): Record<string, rosters[]> {
     const generated: Record<string, rosters[]> = {}
     for (let i = 0; i < count; i++) {
         generated[`Poule ${String.fromCharCode(65 + i)}`] = []
     }
-    teams.forEach((team, idx) => {
+    rosters.forEach((team, idx) => {
         const poolKey = `Poule ${String.fromCharCode(65 + (idx % count))}`
         generated[poolKey].push(team)
     })
@@ -246,20 +246,20 @@ export function StageManagerModal({ stage, tournament, isOpen, onClose }: StageM
 
                             {/* Affichage des poules distinctes */}
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                {Object.entries(pools).map(([poolName, teams]) => (
+                                {Object.entries(pools).map(([poolName, rosters]) => (
                                     <div key={poolName} className="p-4 rounded-xl bg-black/40 border border-white/10 space-y-3 shadow-md">
                                         <h5 className="font-bold text-xs text-cyan-400 uppercase tracking-wider flex items-center justify-between border-b border-white/5 pb-2">
                                             <span>{poolName}</span>
-                                            <Badge variant="secondary" className="text-[10px] font-mono">{teams.length} équipe(s)</Badge>
+                                            <Badge variant="secondary" className="text-[10px] font-mono">{rosters.length} équipe(s)</Badge>
                                         </h5>
 
                                         <div className="space-y-2">
-                                            {teams.length === 0 ? (
+                                            {rosters.length === 0 ? (
                                                 <p className="text-[11px] text-muted-foreground italic py-3 text-center border border-dashed border-white/5 rounded-lg">
                                                     Aucune équipe dans cette poule
                                                 </p>
                                             ) : (
-                                                teams.map((team) => (
+                                                rosters.map((team) => (
                                                     <div key={team.id} className="p-2 rounded-lg bg-white/5 border border-white/5 text-xs text-white flex items-center justify-between gap-2">
                                                         <span className="truncate font-medium">{team.name}</span>
 

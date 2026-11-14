@@ -99,7 +99,7 @@ interface GenerateMatchesInput {
     stageId: string
     tournamentId: string
     type: "ROUND_ROBIN" | "BRACKET"
-    data: unknown // Soit l'objet des poules { "Poule A": [teams] }, soit le tableau des seeds [teams]
+    data: unknown // Soit l'objet des poules { "Poule A": [rosters] }, soit le tableau des seeds [rosters]
 }
 
 export async function generateStageMatches({ stageId, tournamentId, type, data }: GenerateMatchesInput) {
@@ -115,14 +115,14 @@ export async function generateStageMatches({ stageId, tournamentId, type, data }
 
         if (type === "ROUND_ROBIN") {
             // `data` est un objet : { "Poule A": [ {id, name}, ... ], "Poule B": [...] }
-            for (const [poolName, teams] of Object.entries(data as Record<string, unknown[]>)) {
-                for (let i = 0; i < teams.length; i++) {
-                    for (let j = i + 1; j < teams.length; j++) {
+            for (const [poolName, rosters] of Object.entries(data as Record<string, unknown[]>)) {
+                for (let i = 0; i < rosters.length; i++) {
+                    for (let j = i + 1; j < rosters.length; j++) {
                         await prisma.tournaments_matches.create({
                             data: {
                                 stage_id: stageId,
-                                roster1_id: teams[i].id,
-                                roster2_id: teams[j].id,
+                                roster1_id: rosters[i].id,
+                                roster2_id: rosters[j].id,
                                 status_code: "SCHEDULED",
                                 group_name: poolName, // <--- Enregistre "Poule A", "Poule B", etc.
                                 round_number: 1,
@@ -133,8 +133,8 @@ export async function generateStageMatches({ stageId, tournamentId, type, data }
             }
         } else if (type === "BRACKET") {
             // `data` est un tableau ordonné de seeds : [team1, team2, team3, team4, ...]
-            const teams = data as rosters[]
-            const totalTeams = teams.length
+            const rosters = data as rosters[]
+            const totalTeams = rosters.length
 
             // Calcul du nombre total de tours (ex: 8 équipes = 3 tours)
             const totalRounds = Math.log2(totalTeams)
@@ -148,8 +148,8 @@ export async function generateStageMatches({ stageId, tournamentId, type, data }
 
                 for (let i = 0; i < matchesInThisRound; i++) {
                     // Tour 1 : assignation des vraies équipes. Tours suivants : null (TBD)
-                    const team1 = round === 1 ? teams[i * 2] : null
-                    const team2 = round === 1 ? teams[i * 2 + 1] || null : null
+                    const team1 = round === 1 ? rosters[i * 2] : null
+                    const team2 = round === 1 ? rosters[i * 2 + 1] || null : null
 
                     await prisma.tournaments_matches.create({
                         data: {

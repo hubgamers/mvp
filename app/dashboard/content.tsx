@@ -72,7 +72,7 @@ async function DashboardContent() {
       icon: UsersRound,
       color: "text-purple-400",
       bg: "bg-purple-400/10 border-purple-400/20",
-      href: "/dashboard/teams",
+      href: "/dashboard/rosters",
     },
     {
       title: "Structures Esport",
@@ -80,7 +80,7 @@ async function DashboardContent() {
       icon: Building2,
       color: "text-emerald-400",
       bg: "bg-emerald-400/10 border-emerald-400/20",
-      href: "/dashboard/structures",
+      href: "/dashboard/clubs",
     },
     {
       title: "Mes Escouades LFG",
@@ -112,26 +112,26 @@ async function DashboardContent() {
             <div className="flex items-center gap-2">
               <span className="flex size-2 rounded-full bg-emerald-400 animate-pulse" />
               <span className="text-xs font-bold uppercase tracking-wider text-cyan-400">
-                HUB ESPORT DE CONTRÔLE
+                HUBGAMERS
               </span>
             </div>
             <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-white uppercase">
               Bienvenue, <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-500">{displayName}</span>
             </h1>
             <p className="text-sm text-slate-300">
-              Gérez vos tournois en temps réel, organisez vos effectifs compétitifs et lancez vos flux de diffusion en direct.
+              Gérez vos tournois en temps réel, organisez vos lineups compétitifs et lancez vos studios.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
             <Button asChild className="bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 font-bold hover:opacity-90 shadow-lg shadow-cyan-500/20">
-              <Link href="/dashboard/tournaments/new">
+              <Link href="/dashboard/tournaments/new" className="flex items-center">
                 <Plus className="size-4 mr-2" />
                 Créer un tournoi
               </Link>
             </Button>
             <Button asChild variant="outline" className="border-white/10 bg-white/5 hover:bg-white/10 text-white">
-              <Link href="/dashboard/teams/new">
+              <Link href="/dashboard/rosters/new" className="flex items-center">
                 <UsersRound className="size-4 mr-2 text-purple-400" />
                 Nouvelle lineup
               </Link>
@@ -258,7 +258,7 @@ async function DashboardContent() {
                     Créez votre première compétition en quelques clics avec gestion de brackets et diffusion OBS.
                   </p>
                   <Button asChild size="sm" className="mt-4 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs">
-                    <Link href="/dashboard/tournaments/new">
+                    <Link href="/dashboard/tournaments/new" className="flex items-center">
                       <Plus className="size-3.5 mr-1" />
                       Créer un tournoi
                     </Link>
@@ -314,7 +314,7 @@ async function DashboardContent() {
                 </CardDescription>
               </div>
               <Button asChild size="sm" variant="ghost" className="text-xs text-muted-foreground hover:text-white">
-                <Link href="/dashboard/teams">Gérer</Link>
+                <Link href="/dashboard/rosters">Gérer</Link>
               </Button>
             </CardHeader>
             <CardContent className="p-5 space-y-3">
@@ -322,14 +322,14 @@ async function DashboardContent() {
                 <div className="text-center py-6 text-xs text-muted-foreground">
                   <p>Aucune équipe créée.</p>
                   <Button asChild size="sm" variant="outline" className="mt-3 text-xs">
-                    <Link href="/dashboard/teams/new">Créer une équipe</Link>
+                    <Link href="/dashboard/rosters/new">Créer une équipe</Link>
                   </Button>
                 </div>
               ) : (
                 userRosters.map((roster: rosters) => (
                   <Link
                     key={roster.id}
-                    href={`/dashboard/teams/${roster.id}`}
+                    href={`/dashboard/rosters/${roster.id}`}
                     className="flex items-center justify-between p-3 rounded-lg bg-black/20 border border-white/5 hover:border-white/10 transition-colors"
                   >
                     <div>
