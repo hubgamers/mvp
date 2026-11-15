@@ -289,15 +289,21 @@ export async function getTournamentDetail(id?: string, slug: string = '') {
         }
 
         const tournamentData = await prisma.tournaments.findUnique({
-            // Si tu cherches avec findUnique, la clause where doit correspondre à une unique constraint (comme id ou slug seuls)
-            // Si tu veux chercher par l'un OU l'autre, utilise findFirst :
             where: hasValidId ? { id } : { slug },
             include: {
                 game: true,
                 tournament_statuses: true,
                 tournaments_registrations: {
                     include: {
-                        rosters: true, // <- On remplace 'user' par 'rosters'
+                        rosters: {
+                            include: {
+                                rosters_members: {
+                                    include: {
+                                        users: true,
+                                    },
+                                },
+                            },
+                        },
                         tournament_registration_statuses: true,
                     },
                 },
@@ -306,9 +312,9 @@ export async function getTournamentDetail(id?: string, slug: string = '') {
                 tournaments_stages: true,
                 tournament_sponsors: {
                     include: {
-                        sponsors: true
-                    }
-                }
+                        sponsors: true,
+                    },
+                },
             },
         });
 

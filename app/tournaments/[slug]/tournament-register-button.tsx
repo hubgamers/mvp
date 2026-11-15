@@ -3,16 +3,17 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
-import { CheckCircle2, Loader2 } from "lucide-react"
+import { CheckCircle2, Clock, Loader2, XCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { saveTournamentRegistration } from "@/app/actions/tournament-registration.actions"
+import { tournaments_registrations } from "@prisma/client"
 
 // Définition de l'interface pour un roster
 interface Roster {
   id: string
   name: string
   game?: string
-  tournaments_registrations?: unknown[]
+  tournaments_registrations?: tournaments_registrations[]
 }
 
 interface TournamentRegisterButtonProps {
@@ -67,6 +68,24 @@ export function TournamentRegisterButton({
   // Vérifier si le roster sélectionné est déjà inscrit
   const currentRoster = userRosters.find((r) => r.id === selectedRosterId)
   const isAlreadyRegistered = (currentRoster?.tournaments_registrations?.length ?? 0) > 0
+  const statusConfig = {
+    CONFIRMED: {
+      container: "bg-emerald-500/10 border-emerald-500/20 text-emerald-400",
+      Icon: CheckCircle2,
+      message: "Cette équipe est déjà inscrite à la compétition.",
+    },
+    PENDING: {
+      container: "bg-amber-500/10 border-amber-500/20 text-amber-400",
+      Icon: Clock,
+      message: "L'inscription de cette équipe est en attente de validation.",
+    },
+    REJECTED: {
+      container: "bg-red-500/10 border-red-500/20 text-red-400",
+      Icon: XCircle,
+      message: "L'inscription de cette équipe a été refusée.",
+    },
+  };
+  const regStatus = statusConfig[currentRoster?.tournaments_registrations?.find((reg) => reg.tournament_id === tournamentId)?.status_code as keyof typeof statusConfig];
 
   const handleRegister = async () => {
     if (!selectedRosterId) return
@@ -77,7 +96,7 @@ export function TournamentRegisterButton({
       const res = await saveTournamentRegistration({
         tournament_id: tournamentId,
         roster_id: selectedRosterId,
-        status_code: "ACCEPTED",
+        status_code: "PENDING",
         checked_in: false,
       })
 
@@ -111,10 +130,12 @@ export function TournamentRegisterButton({
         </select>
       </div>
 
-      {isAlreadyRegistered ? (
-        <div className="flex items-center gap-2 p-2 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs">
-          <CheckCircle2 className="size-4 shrink-0" />
-          <span>Cette équipe est déjà inscrite à la compétition.</span>
+      {isAlreadyRegistered && regStatus ? (
+        <div
+          className={`flex items-center gap-2 p-2 rounded-lg border text-xs ${regStatus.container}`}
+        >
+          <regStatus.Icon className="size-4 shrink-0" />
+          <span>{regStatus.message}</span>
         </div>
       ) : (
         <Button

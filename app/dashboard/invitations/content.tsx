@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation"
 import { createClient } from "@/utils/supabase/server"
-import { prisma } from "@/lib/prisma"
 import { Mail } from "lucide-react"
 import { InvitationsClient } from "./invitations-client"
+import { getActiveInvitations, getMySentInvitations } from "@/app/actions/invitation.actions"
 
 export const metadata = {
   title: "Invitations & Recrutement · HubGamers",
@@ -20,32 +20,10 @@ export default async function DashboardInvitationsPage() {
   }
 
   // 1. Invitations créées par l'utilisateur
-  const mySentInvitations = await prisma.invitations.findMany({
-    where: {
-      inviter_id: user.id,
-    },
-    include: {
-      invitation_target_types: true,
-    },
-    orderBy: { created_at: "desc" },
-  })
+  const mySentInvitations = (await getMySentInvitations()).invitations
 
   // 2. Invitations actives générales
-  const activeInvitations = await prisma.invitations.findMany({
-    where: {
-      status: "WAIT",
-      OR: [
-        { expires_at: null },
-        { expires_at: { gt: new Date() } },
-      ],
-    },
-    include: {
-      invitation_target_types: true,
-      users: { select: { display_name: true, email: true } },
-    },
-    orderBy: { created_at: "desc" },
-    take: 10,
-  })
+  const activeInvitations = await (await getActiveInvitations()).invitations
 
   return (
     <div className="flex flex-1 flex-col gap-6 p-6 lg:p-8 max-w-5xl mx-auto w-full">

@@ -40,7 +40,7 @@ export default async function TournamentDetailPage({ params }: TournamentDetailP
     prisma.tournament_stage_types.findMany(),
     prisma.bo_options.findMany(),
     prisma.tournament_stage_statuses.findMany(),
-    getUserProfile()
+    (await getUserProfile()).user
   ])
 
   if (tournamentRes === null) {
@@ -77,6 +77,7 @@ export default async function TournamentDetailPage({ params }: TournamentDetailP
     (m: { user_id: string; role_code: string }) => m.user_id === user.id
   )
   const isStaff = !!userMembership
+  console.log(isStaff)
   const isAdmin = userMembership?.role_code === "ADMIN"
 
   return (

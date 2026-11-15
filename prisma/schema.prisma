@@ -88,7 +88,8 @@ model invitations {
   inviter_id              String                  @db.Uuid
   email                   String                  @db.VarChar
   target_type_code        String                  @db.VarChar
-  target_id               String                  @db.Uuid
+  target_id               String                  @db.Uuid // Vers ou ca accept ou refuse l'invitation (ex: tournament)
+  from_id                 String?                 @db.Uuid // Quel element doit accepter l'invitation (ex: roster pour rejoindre un tournament)
   status                  String                  @db.VarChar
   max_uses                Int?                    @default(1)
   uses_count              Int?                    @default(0)
@@ -664,6 +665,7 @@ model tournaments_members {
 model tournaments_registrations {
   roster_id                        String                           @db.Uuid
   tournament_id                    String                           @db.Uuid
+  tournament_slug                  String                           @db.VarChar
   status_code                      String                           @db.VarChar
   checked_in                       Boolean?                         @default(false)
   checked_in_at                    DateTime?                        @db.Timestamp(6)

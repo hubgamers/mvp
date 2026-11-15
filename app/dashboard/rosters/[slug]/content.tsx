@@ -1,7 +1,5 @@
 import Link from "next/link"
 import { notFound, redirect } from "next/navigation"
-import { createClient } from "@/utils/supabase/server"
-import { prisma } from "@/lib/prisma"
 import {
   UsersRound,
   Trophy,
@@ -19,6 +17,11 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { RosterManageClient } from "./roster-manage-client"
+import { getRosterSlug } from "@/app/actions/roster.actions"
+import { rosters_members, tournaments_registrations } from "@prisma/client"
+import { getInvitationsFromRoster } from "@/app/actions/invitation.actions"
+import { getUserProfile } from "@/app/actions/user.actions"
+import { InvitationsClientRoster } from "./invitations-client-roster"
 
 interface TeamDetailPageProps {
   params: Promise<{
@@ -28,39 +31,22 @@ interface TeamDetailPageProps {
 
 export default async function TeamDetailPage({ params }: TeamDetailPageProps) {
   const { slug } = await params
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await (await getUserProfile()).user
 
   if (!user) {
     redirect("/login")
   }
 
-  const roster = await prisma.rosters.findUnique({
-    where: { slug },
-    include: {
-      rosters_members: {
-        include: {
-          team_roles: true,
-          users: { select: { id: true, display_name: true, email: true } },
-        },
-      },
-      tournaments_registrations: {
-        include: {
-          tournament_registration_statuses: true,
-          tournaments: true,
-        },
-      },
-    },
-  })
+  const roster = await (await getRosterSlug(slug)).roster
 
   if (!roster || roster.deleted) {
     notFound()
   }
 
-  const myMembership = roster.rosters_members.find((m) => m.user_id === user.id)
+  const myMembership = roster.rosters_members.find((m: rosters_members) => m.user_id === user.id)
   const isCaptain = myMembership?.role_code === "CAPTAIN"
+
+  const invitations = await (await getInvitationsFromRoster(roster.id)).invitations
 
   return (
     <div className="flex flex-1 flex-col gap-6 p-6 lg:p-8 max-w-7xl mx-auto w-full">
@@ -117,7 +103,7 @@ export default async function TeamDetailPage({ params }: TeamDetailPageProps) {
             </CardHeader>
             <CardContent>
               <div className="divide-y divide-white/5">
-                {roster.rosters_members.map((member) => (
+                {roster.rosters_members.map((member: rosters_members) => (
                   <div key={member.user_id} className="py-3 flex items-center justify-between gap-4">
                     <div className="flex items-center gap-3">
                       <div className="size-8 rounded-full bg-purple-500/20 text-purple-400 border border-purple-500/30 flex items-center justify-center font-bold text-xs">
@@ -170,7 +156,7 @@ export default async function TeamDetailPage({ params }: TeamDetailPageProps) {
                 </div>
               ) : (
                 <div className="space-y-3">
-                  {roster.tournaments_registrations.map((reg) => (
+                  {roster.tournaments_registrations.map((reg: tournaments_registrations) => (
                     <div
                       key={reg.tournament_id}
                       className="p-3.5 rounded-xl bg-black/30 border border-white/5 flex items-center justify-between"
@@ -182,7 +168,7 @@ export default async function TeamDetailPage({ params }: TeamDetailPageProps) {
                         </span>
                       </div>
                       <Button asChild size="sm" variant="outline" className="text-xs border-white/10">
-                        <Link href={`/dashboard/tournaments/${reg.tournament_id}`}>
+                        <Link href={`/tournaments/${reg.tournament_slug}`} target="_blank">
                           Voir le tournoi
                         </Link>
                       </Button>
@@ -190,6 +176,21 @@ export default async function TeamDetailPage({ params }: TeamDetailPageProps) {
                   ))}
                 </div>
               )}
+            </CardContent>
+          </Card>
+
+          <Card className="border-white/10 bg-card/60 backdrop-blur-sm">
+            <CardHeader>
+              <CardTitle className="text-base font-bold text-white flex items-center gap-2">
+                <Trophy className="size-4 text-amber-400" />
+                Invitations ({invitations.length})
+              </CardTitle>
+              <CardDescription className="text-xs">
+                Invitations pour participer aux tournois
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <InvitationsClientRoster invitations={invitations} />
             </CardContent>
           </Card>
         </div>

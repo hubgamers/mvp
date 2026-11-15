@@ -10,8 +10,9 @@ import {
   getTournamentEntitlements,
   planLimitMessage,
 } from "@/lib/plans"
+import { getUserProfile } from "./user.actions"
 
-export async function acceptInvitation(code: string, rosterIdForTournament?: string) {
+export async function acceptInvitation(code: string) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { success: false, message: "Non authentifié." }
@@ -24,6 +25,8 @@ export async function acceptInvitation(code: string, rosterIdForTournament?: str
     if (!invitation) {
       return { success: false, message: "Invitation introuvable." }
     }
+
+    const rosterIdForTournament = invitation.target_type_code === 'TOURNAMENT' ? invitation.from_id : null
 
     if (invitation.target_type_code === "CLUB") {
       const entitlements = await getClubEntitlements(user.id, invitation.target_id)
@@ -163,6 +166,20 @@ export async function acceptInvitation(code: string, rosterIdForTournament?: str
           throw new Error("Un rosterId est requis pour inscrire une équipe au tournoi.")
         }
 
+        const tournament = await prisma.tournaments.findUnique({
+          where: {
+            id: invitation.target_id
+          },
+          select: {
+            slug: true
+          }
+        })
+
+        if (!tournament) {
+          // Gérer le cas où le tournoi n'est pas trouvé (erreur, exception, retour, etc.)
+          throw new Error("Tournoi introuvable");
+        }
+
         await tx.tournaments_registrations.upsert({
           where: {
             roster_id_tournament_id: {
@@ -172,6 +189,7 @@ export async function acceptInvitation(code: string, rosterIdForTournament?: str
           },
           create: {
             tournament_id: invitation.target_id,
+            tournament_slug: tournament.slug,
             roster_id: rosterIdForTournament,
             status_code: "CONFIRMED",
             checked_in: false,
@@ -210,7 +228,7 @@ export async function acceptInvitation(code: string, rosterIdForTournament?: str
 
     revalidatePath("/dashboard/invitations")
     revalidatePath(`/dashboard/tournaments/${invitation.target_id}`)
-    
+
     return { success: true, message: "Invitation acceptée avec succès." }
   } catch (error: unknown) {
     console.error("Erreur acceptInvitation:", error)
@@ -279,6 +297,67 @@ export async function createInvitation(data: CreateInvitationInput) {
   }
 }
 
+export async function getMySentInvitations() {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { success: false, message: "Non authentifié." };
+
+  try {
+    const invitations = await prisma.invitations.findMany({
+      where: {
+        inviter_id: user.id,
+      },
+      include: {
+        invitation_target_types: true,
+      },
+      orderBy: { created_at: "desc" },
+    })
+
+    return {
+      success: true,
+      message: "Affichage des invitations de l'user avec succès.",
+      invitations
+    };
+  } catch (error) {
+    console.error("Erreur getMySentInvitations:", error);
+    return { success: false, message: "Impossible d'afficher les invitations.", invitations: [] };
+  }
+}
+
+export async function getActiveInvitations() {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { success: false, message: "Non authentifié." };
+
+
+  try {
+    const invitations = await prisma.invitations.findMany({
+      where: {
+        status: "WAIT",
+        OR: [
+          { expires_at: null },
+          { expires_at: { gt: new Date() } },
+        ],
+      },
+      include: {
+        invitation_target_types: true,
+        users: { select: { display_name: true, email: true } },
+      },
+      orderBy: { created_at: "desc" },
+      take: 10,
+    })
+
+    return {
+      success: true,
+      message: "Affichage des invitations de l'user avec succès.",
+      invitations
+    };
+  } catch (error) {
+    console.error("Erreur getMySentInvitations:", error);
+    return { success: false, message: "Impossible d'afficher les invitations.", invitations: [] };
+  }
+}
+
 export async function getInvitationsFromTournamentId(id: string) {
   try {
     const invitations = await prisma.invitations.findMany({
@@ -296,5 +375,34 @@ export async function getInvitationsFromTournamentId(id: string) {
   } catch (error) {
     console.error("Erreur getInvitationsFromTournamentId:", error);
     return { success: false, message: "Impossible d'afficher les invitations.", games: [] };
+  }
+}
+
+
+export async function getInvitationsFromRoster(id: string) {
+  try {
+    const invitations = await prisma.invitations.findMany({
+      where: {
+        from_id: id,
+        status: "WAIT",
+        OR: [
+          { expires_at: null },
+          { expires_at: { gt: new Date() } },
+        ],
+      },
+      include: {
+        invitation_target_types: true,
+        users: { select: { display_name: true, email: true } },
+      },
+    });
+
+    return {
+      success: true,
+      message: "Affichage des invitations du roster avec succès.",
+      invitations
+    };
+  } catch (error) {
+    console.error("Erreur getInvitationsFromRoster:", error);
+    return { success: false, message: "Impossible d'afficher les invitations.", invitations: [] };
   }
 }

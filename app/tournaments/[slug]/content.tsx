@@ -58,6 +58,39 @@ async function TournamentPublicPageContent({ params }: TournamentPublicPageProps
   const rostersResponse = await getUserEligibleRosters(tournament.id);
   const userRosters = rostersResponse.data;
 
+  // Fonction utilitaire pour configurer le style et le texte du badge selon le statut
+  const getStatusBadgeConfig = (statusCode: string) => {
+    switch (statusCode?.toLowerCase()) {
+      case "confirmed":
+      case "accepted":
+        return {
+          label: "Confirmé",
+          className: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
+        }
+      case "pending":
+      case "waiting":
+        return {
+          label: "En attente",
+          className: "bg-amber-500/10 text-amber-400 border-amber-500/20",
+        }
+      case "rejected":
+      case "declined":
+        return {
+          label: "Refusé",
+          className: "bg-red-500/10 text-red-400 border-red-500/20",
+        }
+      default:
+        return {
+          label: statusCode || "Inconnu",
+          className: "bg-zinc-500/10 text-zinc-400 border-zinc-500/20",
+        }
+    }
+  }
+
+  const confirmedRegistrations = tournament.tournaments_registrations.filter(
+    (reg: any) => reg.status_code === "CONFIRMED"
+  );
+
   return (
     <div className="min-h-screen bg-[#07090e] text-slate-100">
       {/* Header public */}
@@ -134,7 +167,7 @@ async function TournamentPublicPageContent({ params }: TournamentPublicPageProps
               <div className="flex items-center justify-between text-xs text-slate-300">
                 <span>Équipes confirmées :</span>
                 <span className="font-bold text-white">
-                  {tournament.tournaments_registrations.length} / {registrationLimit}
+                  {confirmedRegistrations.length} / {registrationLimit}
                 </span>
               </div>
 
@@ -143,7 +176,7 @@ async function TournamentPublicPageContent({ params }: TournamentPublicPageProps
                 isLoggedIn={!!user}
                 userRosters={userRosters}
                 isFull={
-                  tournament.tournaments_registrations.length >= registrationLimit
+                  confirmedRegistrations.length >= registrationLimit
                 }
               />
             </div>
@@ -339,8 +372,8 @@ async function TournamentPublicPageContent({ params }: TournamentPublicPageProps
                                               <div className="flex items-center gap-1.5">
                                                 <span
                                                   className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${m.status_code === "LIVE"
-                                                      ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 animate-pulse"
-                                                      : "bg-white/5 text-slate-400"
+                                                    ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 animate-pulse"
+                                                    : "bg-white/5 text-slate-400"
                                                     }`}
                                                 >
                                                   {m.match_statuses?.label || m.status_code}
@@ -351,8 +384,8 @@ async function TournamentPublicPageContent({ params }: TournamentPublicPageProps
 
                                             <div
                                               className={`p-2 rounded-lg flex items-center justify-between text-xs transition-colors ${m.winner_roster_id && m.winner_roster_id === m.roster1_id
-                                                  ? "bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-bold"
-                                                  : "bg-white/5 text-white"
+                                                ? "bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-bold"
+                                                : "bg-white/5 text-white"
                                                 }`}
                                             >
                                               <span className="truncate">{team1Name}</span>
@@ -365,8 +398,8 @@ async function TournamentPublicPageContent({ params }: TournamentPublicPageProps
 
                                             <div
                                               className={`p-2 rounded-lg flex items-center justify-between text-xs transition-colors ${m.winner_roster_id && m.winner_roster_id === m.roster2_id
-                                                  ? "bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-bold"
-                                                  : "bg-white/5 text-white"
+                                                ? "bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-bold"
+                                                : "bg-white/5 text-white"
                                                 }`}
                                             >
                                               <span className="truncate">{team2Name}</span>
@@ -465,30 +498,36 @@ async function TournamentPublicPageContent({ params }: TournamentPublicPageProps
           <div className="flex items-center justify-between">
             <h2 className="text-xl font-bold text-white flex items-center gap-2">
               <Users className="size-5 text-cyan-400" />
-              Équipes inscrites ({tournament.tournaments_registrations.length})
+              Équipes inscrites ({confirmedRegistrations.length})
             </h2>
           </div>
 
-          {tournament.tournaments_registrations.length === 0 ? (
+          {confirmedRegistrations.length === 0 ? (
             <div className="p-8 rounded-xl border border-dashed border-white/10 bg-black/20 text-center text-xs text-muted-foreground">
               Aucune équipe enregistrée pour l&apos;instant. Soyez les premiers à vous inscrire !
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-              {tournament.tournaments_registrations.map((reg: any) => (
-                <div
-                  key={reg.roster_id}
-                  className="p-4 rounded-xl bg-card/40 border border-white/10 hover:border-white/20 transition-colors space-y-2"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-white text-sm">{reg.rosters.name}</span>
-                    <Badge className="bg-emerald-500/10 text-emerald-400 border-emerald-500/20 text-[9px]">Confirmé</Badge>
+              {confirmedRegistrations.map((reg: any) => {
+                const badgeConfig = getStatusBadgeConfig(reg.status_code);
+
+                return (
+                  <div
+                    key={reg.roster_id}
+                    className="p-4 rounded-xl bg-card/40 border border-white/10 hover:border-white/20 transition-colors space-y-2"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-white text-sm">{reg.rosters.name}</span>
+                      <Badge className={`text-[9px] border ${badgeConfig.className}`}>
+                        {badgeConfig.label}
+                      </Badge>
+                    </div>
+                    <div className="text-[11px] text-muted-foreground">
+                      {reg.rosters.rosters_members.length} joueur(s) dans la lineup
+                    </div>
                   </div>
-                  <div className="text-[11px] text-muted-foreground">
-                    {reg.rosters.rosters_members.length} joueur(s) dans la lineup
-                  </div>
-                </div>
-              ))}
+                )
+              })}
             </div>
           )}
         </div>

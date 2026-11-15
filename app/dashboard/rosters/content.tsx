@@ -121,7 +121,7 @@ export default async function DashboardTeamsPage() {
                     ID: {roster.slug}
                   </span>
                   <Button asChild size="sm" className="h-8 text-xs bg-purple-600 hover:bg-purple-500 text-white font-semibold">
-                    <Link href={`/dashboard/rosters/${roster.id}`} className="flex items-center">
+                    <Link href={`/dashboard/rosters/${roster.slug}`} className="flex items-center">
                       Gérer l&apos;équipe
                       <ArrowRight className="size-3 ml-1" />
                     </Link>

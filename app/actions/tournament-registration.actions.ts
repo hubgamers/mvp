@@ -10,6 +10,7 @@ import { rosters_members } from "@prisma/client";
 interface SaveTournamentRegistrationInput {
     roster_id: string;
     tournament_id: string;
+    tournament_slug: string;
     status_code: string;
     checked_in: boolean;
 }
@@ -41,6 +42,7 @@ export async function saveTournamentRegistration(data: SaveTournamentRegistratio
             });
             if (!existing) return { success: false, message: capacity.message };
         }
+        console.log(data)
 
         await prisma.tournaments_registrations.upsert({
             where: {
@@ -52,14 +54,15 @@ export async function saveTournamentRegistration(data: SaveTournamentRegistratio
             create: {
                 roster_id: data.roster_id,
                 tournament_id: data.tournament_id,
-                status_code: data.status_code,
+                tournament_slug: data.tournament_slug,
+                status_code: 'PENDING',
                 checked_in: data.checked_in,
                 checked_in_at: checked_at
             },
             update: {
                 status_code: data.status_code,
                 checked_in: data.checked_in,
-                checked_in_at: checked_at
+                checked_in_at: checked_at,
             }
         });
 
@@ -125,9 +128,24 @@ export async function addRosterToTournamentDirectly({
       return { success: false, message: "Cette équipe est déjà inscrite au tournoi." }
     }
 
+    const tournament = await prisma.tournaments.findUnique({
+      where: {
+        id: tournamentId
+      },
+      select: {
+        slug: true
+      }
+    })
+
+    if (!tournament) {
+          // Gérer le cas où le tournoi n'est pas trouvé (erreur, exception, retour, etc.)
+          throw new Error("Tournoi introuvable");
+        }
+
     await prisma.tournaments_registrations.create({
       data: {
         tournament_id: tournamentId,
+        tournament_slug: tournament.slug,
         roster_id: rosterId,
         status_code: "CONFIRMED",
         checked_in: false,
@@ -193,6 +211,7 @@ export async function inviteRosterToTournament({
         email: captainUser.email, // Envoyé au capitaine de l'équipe
         target_type_code: "TOURNAMENT",
         target_id: tournamentId,
+        from_id: rosterId,
         status: "WAIT",
         max_uses: 1,
         uses_count: 0,

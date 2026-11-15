@@ -230,3 +230,49 @@ export async function getRosterByUser() {
         };
     }
 }
+
+export async function getRosterSlug(slug: string) {
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return { success: false, message: "Non authentifié.", data: [] };
+
+    try {
+        const roster = await prisma.rosters.findUnique({
+            where: {
+                slug
+            },
+            include: {
+                rosters_members: {
+                    include: {
+                        team_roles: true,
+                        users: { select: { id: true, display_name: true, email: true } },
+                    },
+                },
+                tournaments_registrations: {
+                    include: {
+                        tournaments: true,
+                    },
+                },
+                _count: {
+                    select: {
+                        rosters_members: true,
+                        tournaments_registrations: true,
+                    },
+                },
+            },
+        })
+
+        return {
+            success: true,
+            message: "Roster récupéré avec succès.",
+            roster
+        };
+    } catch (error) {
+        console.error("Erreur getRosterSlug:", error);
+        return {
+            success: false,
+            message: "Impossible de récupérer le roster.",
+            data: null
+        };
+    }
+}
