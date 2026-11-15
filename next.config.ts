@@ -15,6 +15,14 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  images: {
+    remotePatterns: [
+      {
+        protocol: 'https',
+        hostname: 'images.cults3d.com',
+      },
+    ],
+  },
 };
 
 export default nextConfig;

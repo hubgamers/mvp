@@ -142,6 +142,8 @@ export function TournamentSponsorsTab({ tournament, currentUserId }: { tournamen
                       <Image
                         src={ts.sponsors.logo_url}
                         alt={ts.sponsors.name}
+                        width={400}
+                        height={400}
                         className="size-10 object-contain rounded-lg bg-white/5 p-1 shrink-0"
                       />
                     ) : (
