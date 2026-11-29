@@ -10,6 +10,17 @@ const adapter = new PrismaPg(pool)
 const prisma = new PrismaClient({ adapter })
 
 async function main() {
+  const [alexisAuthUser] = await prisma.$queryRaw<{ id: string }[]>`
+    SELECT id::text
+    FROM auth.users
+    WHERE lower(email) = lower(${"alexis.briet2003@gmail.com"})
+    LIMIT 1
+  `
+
+  if (!alexisAuthUser) {
+    throw new Error("Le compte alexis.briet2003@gmail.com est introuvable dans Supabase Auth.")
+  }
+
   console.log("🧹 Nettoyage complet de la base...")
 
   await prisma.$transaction([
@@ -212,6 +223,7 @@ async function main() {
       const number = index + 1
       return prisma.users.create({
         data: {
+          ...(number === 1 ? { id: alexisAuthUser.id } : {}),
           email: number === 1 ? "alexis.briet2003@gmail.com" : `gamer.${String(number).padStart(2, "0")}@hubgamers.test`,
           display_name: number === 1 ? "Alexis Briet" : `Joueur ${String(number).padStart(2, "0")}`,
         },
@@ -256,10 +268,10 @@ async function main() {
     await prisma.stripe_subscriptions.create({
       data: {
         user_id: user.id,
-        stripe_subscription_id: `sub_seed${String(index + 1).padStart(4, "0")}`,
-        stripe_checkout_session_id: `cs_seed${String(index + 1).padStart(4, "0")}`,
-        stripe_customer_id: `cus_seed${String(index + 1).padStart(4, "0")}`,
-        stripe_price_id: `price_seed_${planId}`,
+        stripe_subscription_id: null,
+        stripe_checkout_session_id: null,
+        stripe_customer_id: null,
+        stripe_price_id: null,
         plan_id: planId,
         status: index % 5 === 4 ? "past_due" : "active",
         currency: "eur",

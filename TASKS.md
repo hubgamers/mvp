@@ -13,4 +13,5 @@ Tester toutes les pages de chaque domaine et les lister :
     - Accepter ou refuser une invitation a un tournoi
 - Squads
 
-- [A FAIRE] Separer sur Supabase pour env preview et env prod
+- [A FAIRE] Corriger la generation de matchs avec et sans les fake data
+- [A FAIRE] Separer sur Supabase pour env preview et env prod via 2 projets supabase

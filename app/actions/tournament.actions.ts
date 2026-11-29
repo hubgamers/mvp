@@ -116,7 +116,7 @@ export async function saveTournament(data: SaveTournamentInput) {
                 create: {
                     user_id: user.id,
                     tournament_id: saved.id,
-                    role_code: "OWNER"
+                    role_code: "ADMIN"
                 },
                 update: {}
             });
