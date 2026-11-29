@@ -27,6 +27,7 @@ export async function getDashboardData() {
             orderBy: { start_at: "desc" },
             include: {
                 tournament_statuses: true,
+                game: true,
                 _count: {
                     select: {
                         tournaments_registrations: true

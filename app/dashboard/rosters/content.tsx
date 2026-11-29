@@ -21,8 +21,9 @@ export const metadata = {
 
 export default async function DashboardTeamsPage() {
   const user = (await getUserProfile()).user
+  if (!user) redirect("/login")
 
-  const rosters = await (await getRosterByUser()).rosters
+  const rosters = (await getRosterByUser()).rosters ?? []
 
   return (
     <div className="flex flex-1 flex-col gap-6 p-6 lg:p-8 max-w-7xl mx-auto w-full">

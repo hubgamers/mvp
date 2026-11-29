@@ -19,10 +19,11 @@ import { TournamentManageActions } from "./tournament-manage-actions"
 import { addRosterToTournamentDirectly } from "@/app/actions/tournament-registration.actions"
 import { inviteRosterToTournament } from "@/app/actions/tournament-registration.actions" // Import de la nouvelle action
 import { toast } from "sonner"
-import { invitations, tournaments, tournaments_registrations } from "@prisma/client"
+import { invitations, tournaments_registrations } from "@prisma/client"
+import type { TournamentDetail } from "@/app/actions/tournament.actions"
 
 interface TournamentRegistrationsTabProps {
-    tournament: tournaments
+    tournament: TournamentDetail
     invitations: invitations[]
     availableRosters?: { id: string; name: string }[]
     isStaff: boolean
@@ -169,7 +170,7 @@ export function TournamentRegistrationsTab({
                         </div>
                     ) : (
                         <div className="divide-y divide-white/5">
-                            {tournament.tournaments_registrations.map((reg: tournaments_registrations) => (
+                            {tournament.tournaments_registrations.map((reg) => (
                                 <div
                                     key={reg.roster_id}
                                     className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
@@ -197,6 +198,7 @@ export function TournamentRegistrationsTab({
                                     {isStaff && (
                                         <TournamentManageActions
                                             tournamentId={tournament.id}
+                                            tournamentSlug={tournament.slug}
                                             rosterId={reg.roster_id}
                                             currentStatus={reg.status_code}
                                             checkedIn={!!reg.checked_in}

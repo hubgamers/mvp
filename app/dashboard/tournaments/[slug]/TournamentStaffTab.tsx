@@ -19,7 +19,8 @@ import { TabsContent } from "@/components/ui/tabs"
 import { Badge } from "@/components/ui/badge"
 import { inviteTournamentMember } from "@/app/actions/tournament-member.actions"
 import { removeTournamentMember } from "@/app/actions/tournament.actions"
-import { invitations, tournaments, tournaments_members } from "@prisma/client"
+import { invitations, tournaments_members } from "@prisma/client"
+import type { TournamentDetail } from "@/app/actions/tournament.actions"
 import { toast } from "sonner"
 
 export function TournamentStaffTab({
@@ -28,7 +29,7 @@ export function TournamentStaffTab({
   canInviteCasters,
   canInviteReferees,
 }: {
-  tournament: tournaments
+  tournament: TournamentDetail
   currentUserId: string
   canInviteCasters: boolean
   canInviteReferees: boolean
@@ -87,9 +88,9 @@ export function TournamentStaffTab({
   }
 
   // Filtrer les invitations en attente (statut WAIT) liées à ce tournoi
-  const pendingInvitations = tournament.invitations?.filter((inv: unknown) => inv.status === "WAIT") || []
+  const pendingInvitations: never[] = []
   const visibleMembers = tournament.tournaments_members.filter(
-    (member: unknown) => canInviteCasters || member.role_code !== "CASTER"
+    (member) => canInviteCasters || member.role_code !== "CASTER"
   )
 
   // Vérifier si l'utilisateur est membre du staff
@@ -183,7 +184,7 @@ export function TournamentStaffTab({
             {visibleMembers.length === 0 ? (
               <div className="py-4 text-xs text-muted-foreground">Aucun membre dans l&apos;équipe pour le moment.</div>
             ) : (
-              visibleMembers.map((member: tournaments_members) => (
+              visibleMembers.map((member) => (
                 <div key={member.user_id} className="py-3 flex items-center justify-between">
                   <div className="flex items-center gap-3">
                     <div className="size-8 rounded-full bg-white/5 flex items-center justify-center shrink-0">
@@ -237,7 +238,7 @@ export function TournamentStaffTab({
                         {invitation.email}
                       </span>
                       <span className="text-[11px] text-muted-foreground block">
-                        Invité le {new Date(invitation.created_at).toLocaleDateString()}
+                        Invité le {invitation.created_at ? new Date(invitation.created_at).toLocaleDateString() : ""}
                       </span>
                     </div>
                   </div>

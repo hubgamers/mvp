@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label"
 import { saveGameAccount, removeGameAccount } from "@/app/actions/game-account.actions"
 
 interface UserGameAccountsClientProps {
-  accounts: unknown[]
+  accounts: { id: string; game: string; in_game_name: string }[]
 }
 
 const COMMON_GAMES = [

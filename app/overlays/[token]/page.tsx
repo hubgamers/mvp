@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { Suspense } from "react"
 import { notFound } from "next/navigation"
 import { connection } from "next/server"
 import { prisma } from "@/lib/prisma"
@@ -13,7 +14,15 @@ interface OverlayPageProps {
   params: Promise<{ token: string }>
 }
 
-export default async function OverlayPage({ params }: OverlayPageProps) {
+export default function OverlayPage(props: OverlayPageProps) {
+  return (
+    <Suspense fallback={<main className="min-h-screen bg-transparent" />}>
+      <OverlayPageContent {...props} />
+    </Suspense>
+  )
+}
+
+async function OverlayPageContent({ params }: OverlayPageProps) {
   await connection()
   const { token } = await params
   const overlay = await prisma.studio_overlays.findUnique({

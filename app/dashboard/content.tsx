@@ -202,7 +202,7 @@ async function DashboardContent() {
                   </Button>
                 </div>
               ) : (
-                upcomingMatches.map((m: tournaments_matches) => (
+                upcomingMatches.map((m) => (
                   <div
                     key={m.id}
                     className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 rounded-xl bg-black/30 border border-white/5 gap-3 hover:border-white/10 transition-colors"
@@ -266,7 +266,7 @@ async function DashboardContent() {
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {userTournaments.map((t: tournaments) => (
+                  {userTournaments.map((t) => (
                     <Link
                       key={t.id}
                       href={`/dashboard/tournaments/${t.id}`}
@@ -278,7 +278,7 @@ async function DashboardContent() {
                         </Badge>
                         {t.game && (
                           <span className="text-[11px] text-cyan-400 font-medium">
-                            {t.game}
+                            {t.game?.name}
                           </span>
                         )}
                       </div>
@@ -326,7 +326,7 @@ async function DashboardContent() {
                   </Button>
                 </div>
               ) : (
-                userRosters.map((roster: rosters) => (
+                userRosters.map((roster) => (
                   <Link
                     key={roster.id}
                     href={`/dashboard/rosters/${roster.id}`}
@@ -385,7 +385,7 @@ async function DashboardContent() {
                 </div>
               ) : (
                 <div className="space-y-2">
-                  {pendingInvitations.slice(0, 3).map((inv: invitations) => (
+                  {pendingInvitations.slice(0, 3).map((inv) => (
                     <div key={inv.id} className="p-2.5 rounded-lg bg-black/20 border border-white/5 flex items-center justify-between text-xs">
                       <div>
                         <span className="font-semibold text-white block">Invitation {inv.invitation_target_types?.label || ""}</span>

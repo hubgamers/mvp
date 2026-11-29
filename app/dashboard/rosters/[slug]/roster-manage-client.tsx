@@ -11,6 +11,7 @@ interface RosterManageClientProps {
   rosterId: string
   memberUserId?: string
   isInvitationGenerator?: boolean
+  currentRole?: string
 }
 
 export function RosterManageClient({

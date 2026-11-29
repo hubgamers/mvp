@@ -12,12 +12,13 @@ import { tournaments_registrations } from "@prisma/client"
 interface Roster {
   id: string
   name: string
-  game?: string
+  game?: string | null
   tournaments_registrations?: tournaments_registrations[]
 }
 
 interface TournamentRegisterButtonProps {
   tournamentId: string
+  tournamentSlug: string
   isLoggedIn: boolean
   userRosters: Roster[]
   isFull: boolean
@@ -25,6 +26,7 @@ interface TournamentRegisterButtonProps {
 
 export function TournamentRegisterButton({
   tournamentId,
+  tournamentSlug,
   isLoggedIn,
   userRosters,
   isFull,
@@ -95,6 +97,7 @@ export function TournamentRegisterButton({
     try {
       const res = await saveTournamentRegistration({
         tournament_id: tournamentId,
+        tournament_slug: tournamentSlug,
         roster_id: selectedRosterId,
         status_code: "PENDING",
         checked_in: false,

@@ -122,7 +122,7 @@ export default async function ExploreTournamentsPage({ searchParams }: ExploreTo
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {tournaments.map((t: tournaments) => (
+          {tournaments.map((t) => (
             <Card
               key={t.id}
               className="group border-white/10 bg-card/60 backdrop-blur-sm hover:border-white/20 hover:bg-card/90 transition-all duration-300 flex flex-col justify-between"

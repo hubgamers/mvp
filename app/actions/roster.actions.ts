@@ -204,6 +204,7 @@ export async function getRosterByUser() {
                 tournaments_registrations: {
                     include: {
                         tournaments: true,
+                        tournament_registration_statuses: true,
                     },
                 },
                 _count: {
@@ -272,7 +273,7 @@ export async function getRosterSlug(slug: string) {
         return {
             success: false,
             message: "Impossible de récupérer le roster.",
-            data: null
+            roster: null
         };
     }
 }

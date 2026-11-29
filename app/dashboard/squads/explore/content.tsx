@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card"
 import { prisma } from "@/lib/prisma"
+import { Prisma } from "@prisma/client"
 
 interface ExploreSquadsPageProps {
   searchParams: Promise<{
@@ -25,7 +26,7 @@ export default async function ExploreSquadsPage({ searchParams }: ExploreSquadsP
   const gameFilter = game || ""
   const typeFilter = type || ""
 
-  const where: unknown = {}
+  const where: Prisma.squadsWhereInput = {}
 
   if (query) {
     where.OR = [

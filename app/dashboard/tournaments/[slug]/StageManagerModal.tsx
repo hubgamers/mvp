@@ -17,11 +17,12 @@ import { Label } from "@/components/ui/label"
 import { toast } from "sonner"
 import { Users, Shuffle, Play, Layers, Swords } from "lucide-react"
 import { generateStageMatches } from "@/app/actions/tournament-stage.actions"
-import { rosters, tournaments, tournaments_registrations } from "@prisma/client"
+import { rosters, tournaments_stages, tournaments_registrations } from "@prisma/client"
+import type { TournamentDetail } from "@/app/actions/tournament.actions"
 
 interface StageManagerModalProps {
-    stage: tournaments_stages
-    tournament: tournaments
+    stage: TournamentDetail["tournaments_stages"][number]
+    tournament: TournamentDetail
     isOpen: boolean
     onClose: () => void
 }
@@ -49,8 +50,8 @@ export function StageManagerModal({ stage, tournament, isOpen, onClose }: StageM
 
     // Récupérer toutes les équipes confirmées du tournoi (statut CONFIRMED)
     const allAcceptedTeams: rosters[] = tournament.tournaments_registrations?.filter(
-        (reg: tournaments_registrations) => reg.status_code === "CONFIRMED"
-    ).map((reg: tournaments_registrations) => reg.rosters) || []
+        (reg) => reg.status_code === "CONFIRMED"
+    ).map((reg) => reg.rosters) || []
 
     // Équipes sélectionnées pour cette étape
     const [selectedTeams, setSelectedTeams] = useState<rosters[]>(allAcceptedTeams)

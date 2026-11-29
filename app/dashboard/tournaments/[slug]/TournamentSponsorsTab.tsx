@@ -17,14 +17,14 @@ import { Label } from "@/components/ui/label"
 import { TabsContent } from "@/components/ui/tabs"
 import { saveSponsor, deleteTournamentSponsor } from "@/app/actions/sponsor.actions" // Ajuste le chemin selon ton arborescence
 import Image from "next/image"
-import { tournament_sponsors, tournaments } from "@prisma/client"
+import type { TournamentDetail } from "@/app/actions/tournament.actions"
 
-export function TournamentSponsorsTab({ tournament, currentUserId }: { tournament: tournaments; currentUserId: string }) {
+export function TournamentSponsorsTab({ tournament, currentUserId }: { tournament: TournamentDetail; currentUserId: string }) {
   const [isOpen, setIsOpen] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
 
   // Stocke le sponsor sélectionné pour l'édition (null si création)
-  const [selectedSponsor, setSelectedSponsor] = useState<unknown>(null)
+  const [selectedSponsor, setSelectedSponsor] = useState<{id:string;name:string;logo_url:string|null;website_url:string;tier:string}|null>(null)
 
   // Ouvre la modale pour l'ajout
   const handleOpenCreate = () => {
@@ -33,7 +33,7 @@ export function TournamentSponsorsTab({ tournament, currentUserId }: { tournamen
   }
 
   // Ouvre la modale pour l'édition avec les données existantes
-  const handleOpenEdit = (ts: unknown) => {
+  const handleOpenEdit = (ts: TournamentDetail["tournament_sponsors"][number]) => {
     setSelectedSponsor({
       id: ts.sponsors.id,
       name: ts.sponsors.name,
@@ -131,7 +131,7 @@ export function TournamentSponsorsTab({ tournament, currentUserId }: { tournamen
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              {tournament.tournament_sponsors.map((ts: tournament_sponsors) => (
+              {tournament.tournament_sponsors.map((ts) => (
                 <div
                   key={ts.sponsor_id}
                   onClick={() => handleOpenEdit(ts)}

@@ -10,7 +10,12 @@ import { Card, CardHeader, CardTitle } from "@/components/ui/card"
 import { tournaments_matches } from "@prisma/client"
 
 interface MatchChatClientProps {
-  matches: tournaments_matches[]
+  matches: (tournaments_matches & {
+    tournaments_stages: { tournaments: { name: string }; name: string | null }
+    match_statuses: { label: string }
+    rosters_tournaments_matches_roster1_idTorosters: { name: string } | null
+    rosters_tournaments_matches_roster2_idTorosters: { name: string } | null
+  })[]
   currentUser: { id: string; display_name: string }
 }
 

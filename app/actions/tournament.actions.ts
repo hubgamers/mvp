@@ -131,7 +131,7 @@ export async function saveTournament(data: SaveTournamentInput) {
         return {
             success: true,
             message: "Tournoi sauvegardé avec succès.",
-            tournament: { id: tournament.id },
+            tournament: { id: tournament.id, slug: tournament.slug },
         };
     } catch (error) {
         console.error("Erreur saveTournament:", error);
@@ -508,15 +508,30 @@ export async function getTournamentDetail(id?: string, slug: string = '') {
                 tournament_streams: true,
                 tournaments_members: {
                     include: {
-                        users: true
+                        users: true,
+                        tournament_member_roles: true,
                     }
                 },
-                tournaments_stages: true,
+                tournaments_stages: {
+                    include: {
+                        tournament_stage_types: true,
+                        bo_options: true,
+                        tournament_stage_statuses: true,
+                        tournaments_matches: {
+                            include: {
+                                match_statuses: true,
+                                rosters_tournaments_matches_roster1_idTorosters: true,
+                                rosters_tournaments_matches_roster2_idTorosters: true,
+                            },
+                        },
+                    },
+                },
                 tournament_sponsors: {
                     include: {
                         sponsors: true,
                     },
                 },
+                tournament_prizes: true,
             },
         });
 
@@ -527,6 +542,40 @@ export async function getTournamentDetail(id?: string, slug: string = '') {
     }
 }
 
+export type TournamentDetail = Prisma.tournamentsGetPayload<{
+    include: {
+        game: true,
+        tournament_statuses: true,
+        tournament_prizes: true,
+        tournaments_registrations: {
+            include: {
+                rosters: {
+                    include: { rosters_members: { include: { users: true } } }
+                },
+                tournament_registration_statuses: true
+            }
+        },
+        tournament_streams: true,
+        tournaments_members: {
+            include: { users: true; tournament_member_roles: true }
+        },
+        tournaments_stages: {
+            include: {
+                tournament_stage_types: true,
+                bo_options: true,
+                tournament_stage_statuses: true,
+                tournaments_matches: {
+                    include: {
+                        match_statuses: true,
+                        rosters_tournaments_matches_roster1_idTorosters: true,
+                        rosters_tournaments_matches_roster2_idTorosters: true
+                    }
+                }
+            }
+        },
+        tournament_sponsors: { include: { sponsors: true } }
+    }
+}>;
 
 export async function resetTournament(tournamentId: string) {
     const supabase = await createClient()

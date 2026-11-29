@@ -20,10 +20,10 @@ export default async function DashboardInvitationsPage() {
   }
 
   // 1. Invitations créées par l'utilisateur
-  const mySentInvitations = (await getMySentInvitations()).invitations
+  const mySentInvitations = (await getMySentInvitations()).invitations ?? []
 
   // 2. Invitations actives générales
-  const activeInvitations = await (await getActiveInvitations()).invitations
+  const activeInvitations = (await getActiveInvitations()).invitations ?? []
 
   return (
     <div className="flex flex-1 flex-col gap-6 p-6 lg:p-8 max-w-5xl mx-auto w-full">

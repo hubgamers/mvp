@@ -20,10 +20,10 @@ import { saveTournamentStage, removeTournamentStage } from "@/app/actions/tourna
 import { StageManagerModal } from "./StageManagerModal"
 import { toast } from "sonner"
 import { resetTournament } from "@/app/actions/tournament.actions"
-import { tournaments } from "@prisma/client"
+import type { TournamentDetail } from "@/app/actions/tournament.actions"
 
 interface TournamentStagesTabProps {
-  tournament: tournaments
+  tournament: TournamentDetail
   stageTypes: { code: string; label: string }[]
   boOptions: { code: string; label: string }[]
   stageStatuses: { code: string; label: string }[]
@@ -62,17 +62,17 @@ export function TournamentStagesTab({
   }
 
   // États pour la création/modification d'une étape
-  const [selectedStage, setSelectedStage] = useState<unknown | null>(null)
+  const [selectedStage, setSelectedStage] = useState<TournamentDetail["tournaments_stages"][number] | null>(null)
 
   // État pour ouvrir le popup de gestion de la phase (Poules / Bracket)
-  const [managingStage, setManagingStage] = useState<unknown | null>(null)
+  const [managingStage, setManagingStage] = useState<TournamentDetail["tournaments_stages"][number] | null>(null)
 
   const handleOpenCreate = () => {
     setSelectedStage(null)
     setIsOpen(true)
   }
 
-  const handleOpenEdit = (stage: tournaments_stages) => {
+  const handleOpenEdit = (stage: TournamentDetail["tournaments_stages"][number]) => {
     setSelectedStage(stage)
     setIsOpen(true)
   }
@@ -164,7 +164,7 @@ export function TournamentStagesTab({
             </div>
           ) : (
             <div className="space-y-4">
-              {tournament.tournaments_stages.map((stage: tournaments_stages) => (
+              {tournament.tournaments_stages.map((stage) => (
                 <div
                   key={stage.id}
                   className="p-4 rounded-xl bg-black/30 border border-white/5 flex flex-col md:flex-row md:items-center justify-between gap-4"
@@ -177,7 +177,7 @@ export function TournamentStagesTab({
                       <Badge className="bg-cyan-500/10 text-cyan-400 border-cyan-500/20 text-[10px]">
                         {stage.bo_options?.label || stage.bo_code}
                       </Badge>
-                      {stage.nb_team > 0 && (
+                      {(stage.nb_team ?? 0) > 0 && (
                         <Badge variant="secondary" className="text-[10px]">
                           {stage.nb_team} équipes
                         </Badge>

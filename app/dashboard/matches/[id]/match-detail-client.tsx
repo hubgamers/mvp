@@ -15,10 +15,42 @@ import {
   sendMatchMessage,
 } from "@/app/actions/match.actions"
 import { toast } from "sonner"
-import { games, match_disputes, match_messages, tournaments_matches } from "@prisma/client"
+import { match_disputes, match_messages, tournaments_matches } from "@prisma/client"
+
+type MatchGame = {
+  id?: string
+  game_number: number | null
+  roster1_score: number | null
+  roster2_score: number | null
+  map_name: string | null
+  winner_roster_id: string | null
+}
+
+type MatchDetail = tournaments_matches & {
+  tournaments_match_games: MatchGame[]
+  rosters_tournaments_matches_roster1_idTorosters: {
+    id: string
+    name: string
+  } | null
+  rosters_tournaments_matches_roster2_idTorosters: {
+    id: string
+    name: string
+  } | null
+  match_disputes: (match_disputes & {
+    dispute_statuses: { label: string } | null
+    users_match_disputes_opened_by_user_idTousers: { display_name: string } | null
+  })[]
+  match_messages: {
+    id: string
+    message: string
+    created_at: Date | null
+    users: { id: string; display_name: string } | null
+  }[]
+}
 
 interface MatchDetailClientProps {
-  match: tournaments_matches
+  match: MatchDetail
+  canManageScore?: boolean
   isRoster1Captain: boolean
   isRoster2Captain: boolean
   isArbiter: boolean
@@ -50,7 +82,7 @@ export function MatchDetailClient({
           { game_number: 1, roster1_score: 0, roster2_score: 0, map_name: "Map 1", winner_roster_id: "" },
         ]
 
-  const [games, setGames] = useState<games[]>(initialGames)
+  const [games, setGames] = useState<MatchGame[]>(initialGames)
   const [selectedWinnerId, setSelectedWinnerId] = useState(match.winner_roster_id || "")
 
   // Check-in
@@ -202,7 +234,7 @@ export function MatchDetailClient({
             <AlertTriangle className="size-4 shrink-0" />
             <span>Litige déclaré sur ce match</span>
           </div>
-          {match.match_disputes.map((dispute: match_disputes) => (
+          {match.match_disputes.map((dispute) => (
             <div key={dispute.id} className="p-3 rounded-lg bg-black/40 border border-red-500/20 text-xs space-y-1">
               <div className="flex justify-between font-semibold text-white">
                 <span>Signalé par : {dispute.users_match_disputes_opened_by_user_idTousers?.display_name || "Un joueur"}</span>
@@ -266,7 +298,7 @@ export function MatchDetailClient({
                       type="number"
                       min="0"
                       disabled={!canUpdateScoreOrDispute}
-                      value={game.roster1_score}
+                      value={game.roster1_score ?? ""}
                       onChange={(e) => updateGameScore(idx, "roster1_score", e.target.value)}
                       className="w-16 h-8 text-center bg-black/40 border-white/10 font-bold"
                     />
@@ -279,7 +311,7 @@ export function MatchDetailClient({
                       type="number"
                       min="0"
                       disabled={!canUpdateScoreOrDispute}
-                      value={game.roster2_score}
+                      value={game.roster2_score ?? ""}
                       onChange={(e) => updateGameScore(idx, "roster2_score", e.target.value)}
                       className="w-16 h-8 text-center bg-black/40 border-white/10 font-bold"
                     />
@@ -336,11 +368,11 @@ export function MatchDetailClient({
         <CardContent className="p-4 space-y-4">
           <div className="h-56 overflow-y-auto space-y-2 pr-2 border border-white/5 rounded-xl p-3 bg-black/40 text-xs">
             {match.match_messages?.length > 0 ? (
-              match.match_messages.map((msg: match_messages) => (
+              match.match_messages.map((msg) => (
                 <div key={msg.id} className="p-2 rounded-lg bg-white/5 border border-white/5 text-slate-200 space-y-0.5">
                   <div className="flex justify-between font-mono text-[10px] text-cyan-400">
                     <span className="font-bold">{msg.users?.display_name || "Joueur"}</span>
-                    <span>{new Date(msg.created_at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</span>
+                    <span>{msg.created_at ? new Date(msg.created_at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : ""}</span>
                   </div>
                   <p className="text-xs">{msg.message}</p>
                 </div>

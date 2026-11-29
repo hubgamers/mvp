@@ -44,7 +44,7 @@ async function TournamentPublicPageContent({ params }: TournamentPublicPageProps
   if (!tournament) {
     notFound()
   }
-  const user = await getUserProfile();
+  const user = (await getUserProfile()).user;
 
   const entitlements = await getTournamentEntitlements(user?.id ?? "", tournament.id)
   const registrationLimit = Math.min(
@@ -173,6 +173,7 @@ async function TournamentPublicPageContent({ params }: TournamentPublicPageProps
 
               <TournamentRegisterButton
                 tournamentId={tournament.id}
+                tournamentSlug={tournament.slug}
                 isLoggedIn={!!user}
                 userRosters={userRosters}
                 isFull={

@@ -15,10 +15,10 @@ interface InvitationItem {
   code: string
   status: string
   target_type_code: string
-  expires_at?: string | null
-  created_at: string
-  uses_count?: number
-  max_uses?: number
+  expires_at?: string | Date | null
+  created_at: string | Date | null
+  uses_count?: number | null
+  max_uses?: number | null
   invitation_target_types?: {
     label?: string
   }
@@ -241,7 +241,7 @@ export function InvitationsClient({ sentInvitations, activeInvitations }: Invita
                 </div>
 
                 <div className="text-muted-foreground text-right">
-                  <div>Créée le {new Date(inv.created_at).toLocaleDateString("fr-FR")}</div>
+                  <div>Créée le {inv.created_at ? new Date(inv.created_at).toLocaleDateString("fr-FR") : ""}</div>
                   <div>Utilisations : {inv.uses_count || 0} / {inv.max_uses || 1}</div>
                 </div>
               </div>

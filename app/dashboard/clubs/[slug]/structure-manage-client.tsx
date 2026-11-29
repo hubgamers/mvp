@@ -11,6 +11,7 @@ interface StructureManageClientProps {
   clubId: string
   memberUserId?: string
   isInvitationGenerator?: boolean
+  currentRole?: string
 }
 
 export function StructureManageClient({

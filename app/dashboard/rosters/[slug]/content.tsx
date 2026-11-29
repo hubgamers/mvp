@@ -37,13 +37,28 @@ export default async function TeamDetailPage({ params }: TeamDetailPageProps) {
     redirect("/login")
   }
 
-  const roster = await (await getRosterSlug(slug)).roster
+  const rosterRaw = (await getRosterSlug(slug)).roster
+  const roster = rosterRaw as (typeof rosterRaw & {
+    rosters_members: Array<{
+      user_id: string
+      role_code: string
+      roster_id: string
+      users: { id: string; display_name: string; email: string }
+      team_roles: { label: string } | null
+    }>
+    tournaments_registrations: Array<{
+      tournament_id: string
+      status_code: string
+      tournaments: { name: string; slug: string } | null
+      tournament_registration_statuses: { label: string } | null
+    }>
+  }) | null
 
   if (!roster || roster.deleted) {
     notFound()
   }
 
-  const myMembership = roster.rosters_members.find((m: rosters_members) => m.user_id === user.id)
+  const myMembership = roster.rosters_members.find((m) => m.user_id === user.id)
   const isCaptain = myMembership?.role_code === "CAPTAIN"
 
   const invitations = await (await getInvitationsFromRoster(roster.id)).invitations
@@ -103,7 +118,7 @@ export default async function TeamDetailPage({ params }: TeamDetailPageProps) {
             </CardHeader>
             <CardContent>
               <div className="divide-y divide-white/5">
-                {roster.rosters_members.map((member: rosters_members) => (
+                {roster.rosters_members.map((member) => (
                   <div key={member.user_id} className="py-3 flex items-center justify-between gap-4">
                     <div className="flex items-center gap-3">
                       <div className="size-8 rounded-full bg-purple-500/20 text-purple-400 border border-purple-500/30 flex items-center justify-center font-bold text-xs">
@@ -156,7 +171,7 @@ export default async function TeamDetailPage({ params }: TeamDetailPageProps) {
                 </div>
               ) : (
                 <div className="space-y-3">
-                  {roster.tournaments_registrations.map((reg: tournaments_registrations) => (
+                  {roster.tournaments_registrations.map((reg) => (
                     <div
                       key={reg.tournament_id}
                       className="p-3.5 rounded-xl bg-black/30 border border-white/5 flex items-center justify-between"
@@ -164,7 +179,7 @@ export default async function TeamDetailPage({ params }: TeamDetailPageProps) {
                       <div>
                         <h4 className="font-bold text-sm text-white">{reg.tournaments.name}</h4>
                         <span className="text-xs text-muted-foreground">
-                          Statut : {reg.tournament_registration_statuses?.label || reg.status_code}
+                          Statut : {reg.status_code}
                         </span>
                       </div>
                       <Button asChild size="sm" variant="outline" className="text-xs border-white/10">

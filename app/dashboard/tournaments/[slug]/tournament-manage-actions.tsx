@@ -8,6 +8,7 @@ import { removeTournamentRegistration, saveTournamentRegistration } from "@/app/
 
 interface TournamentManageActionsProps {
   tournamentId: string
+  tournamentSlug: string
   rosterId: string
   currentStatus: string
   checkedIn: boolean
@@ -15,6 +16,7 @@ interface TournamentManageActionsProps {
 
 export function TournamentManageActions({
   tournamentId,
+  tournamentSlug,
   rosterId,
   currentStatus,
   checkedIn,
@@ -27,6 +29,7 @@ export function TournamentManageActions({
     try {
       await saveTournamentRegistration({
         tournament_id: tournamentId,
+        tournament_slug: tournamentSlug,
         roster_id: rosterId,
         status_code: statusCode,
         checked_in: checkedIn,

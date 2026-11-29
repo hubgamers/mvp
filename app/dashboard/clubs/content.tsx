@@ -22,6 +22,7 @@ export const metadata = {
 
 export default async function DashboardStructuresPage() {
   const user = (await getUserProfile()).user;
+  if (!user) redirect("/login")
 
   // Structures dont l'utilisateur est membre
   const userClubs = (await getClubsByUser()).clubs;

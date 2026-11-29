@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { notFound } from "next/navigation"
+import { notFound, redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import {
   Users,
@@ -44,6 +44,8 @@ export default async function TournamentDetailPage({ params }: TournamentDetailP
     (await getUserProfile()).user
   ])
 
+  if (!user) redirect("/login")
+
   const userIsMemberOfTournament = tournamentRes?.tournaments_members.find((m: tournaments_members) => m.user_id === user?.id)
 
   if (tournamentRes === null || !userIsMemberOfTournament) {
@@ -52,11 +54,7 @@ export default async function TournamentDetailPage({ params }: TournamentDetailP
 
   const rawTournament = tournamentRes;
 
-  const tournament = {
-    ...rawTournament,
-    cashprize: rawTournament.cashprize ? Number(rawTournament.cashprize) : null,
-    prix_entree: rawTournament.prix_entree ? Number(rawTournament.prix_entree) : null,
-  }
+  const tournament = rawTournament
 
   // Dans page.tsx
   const rawInvitations = await getInvitationsFromTournamentId(tournament.id)
