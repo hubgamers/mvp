@@ -41,36 +41,14 @@ export default async function StudioPage({ searchParams }: StudioPageProps) {
     throw new Error("Impossible de charger ou d'initialiser le studio.")
   }
 
-  // Extraction sécurisée du tableau des tournois (gère le tableau direct ou un objet enveloppé)
-  const tournamentsArray = Array.isArray(rawTournamentsResponse)
-    ? rawTournamentsResponse
-    : (rawTournamentsResponse as any)?.tournaments ?? (rawTournamentsResponse as any)?.data ?? []
+  const tournamentsArray = rawTournamentsResponse.success
+    ? rawTournamentsResponse.tournaments ?? []
+    : []
 
-  // Sécurisation de studio_scenes_config (gère aussi bien un tableau qu'un objet 1-to-1 ou null)
-  const rawScenesConfig = userStudio.studio_scenes_config
-  const normalizedScenesConfig = Array.isArray(rawScenesConfig)
-    ? rawScenesConfig.map((config) => ({
-        ...config,
-        show_sponsors: canShowSponsorsAndCasters && Boolean(config.show_sponsors),
-        show_casters: canShowSponsorsAndCasters && Boolean(config.show_casters),
-      }))
-    : rawScenesConfig
-      ? {
-          ...rawScenesConfig,
-          show_sponsors: canShowSponsorsAndCasters && Boolean(rawScenesConfig.show_sponsors),
-          show_casters: canShowSponsorsAndCasters && Boolean(rawScenesConfig.show_casters),
-        }
-      : null
-
-  // Sérialisation des champs Prisma Decimal en number pour les Client Components
-  const serializedTournaments = tournamentsArray.map((tournament: any) => ({
-    ...tournament,
-    cashprize: tournament.cashprize !== null && tournament.cashprize !== undefined
-      ? Number(tournament.cashprize)
-      : null,
-    prix_entree: tournament.prix_entree !== null && tournament.prix_entree !== undefined
-      ? Number(tournament.prix_entree)
-      : null,
+  const normalizedScenesConfig = userStudio.studio_scenes_config.map((config) => ({
+    ...config,
+    show_sponsors: canShowSponsorsAndCasters && Boolean(config.show_sponsors),
+    show_casters: canShowSponsorsAndCasters && Boolean(config.show_casters),
   }))
 
   const serializedStudio = {
@@ -78,16 +56,12 @@ export default async function StudioPage({ searchParams }: StudioPageProps) {
     tournaments: userStudio.tournaments
       ? {
           ...userStudio.tournaments,
-          cashprize:
-            userStudio.tournaments.cashprize !== null &&
-            userStudio.tournaments.cashprize !== undefined
-              ? Number(userStudio.tournaments.cashprize)
-              : null,
-          prix_entree:
-            userStudio.tournaments.prix_entree !== null &&
-            userStudio.tournaments.prix_entree !== undefined
-              ? Number(userStudio.tournaments.prix_entree)
-              : null,
+          cashprize: userStudio.tournaments.cashprize !== null
+            ? Number(userStudio.tournaments.cashprize)
+            : null,
+          prix_entree: userStudio.tournaments.prix_entree !== null
+            ? Number(userStudio.tournaments.prix_entree)
+            : null,
         }
       : null,
   }
@@ -117,7 +91,7 @@ export default async function StudioPage({ searchParams }: StudioPageProps) {
 
       <StudioClient
         studio={studioForClient}
-        availableTournaments={serializedTournaments}
+        availableTournaments={tournamentsArray.map(({ id, name }) => ({ id, name }))}
         overlayLimit={overlayLimit}
         customizationAllowed={studioEntitlements.customization}
       />
