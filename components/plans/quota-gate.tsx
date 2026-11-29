@@ -69,8 +69,11 @@ async function getUsage(userId: string, quota: Quota) {
     case "activeTournaments":
       return prisma.tournaments.count({
         where: {
+          deleted: false,
           status_code: { notIn: ["FINISHED", "COMPLETED", "CANCELLED"] },
-          tournaments_members: { some: { user_id: userId, role_code: "ADMIN" } },
+          tournaments_members: {
+            some: { user_id: userId, role_code: { in: ["ADMIN", "OWNER"] } },
+          },
         },
       });
     case "clubs":

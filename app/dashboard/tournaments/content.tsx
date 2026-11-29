@@ -1,17 +1,19 @@
 import Link from "next/link"
-import { Trophy, Users, Calendar, Gamepad2, Search, ArrowRight, Plus } from "lucide-react"
+import { Trophy, Users, Calendar, Gamepad2, Search, ArrowRight, Plus, Archive } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card"
 import { getTournaments, getGameListFromTournaments } from "@/app/actions/tournament.actions"
 import { tournaments } from "@prisma/client"
+import TournamentRestoreButton from "./TournamentRestoreButton"
 
 interface MyTournamentsPageProps {
   searchParams: Promise<{
     q?: string
     status?: string
     game?: string
+    archived?: string
   }>
 }
 
@@ -25,12 +27,13 @@ export default async function MyTournamentsPage({ searchParams }: MyTournamentsP
   const query = params.q || ""
   const statusFilter = params.status || ""
   const gameFilter = params.game || ""
+  const archived = params.archived === "true"
 
-  // Récupération de TOUS les tournois (pas uniquement les miens)
   const tournamentsResult = await getTournaments(true, {
     query,
     statusFilter,
     gameFilter,
+    archived,
   })
 
   const tournaments = tournamentsResult.success ? tournamentsResult.tournaments : []
@@ -49,10 +52,10 @@ export default async function MyTournamentsPage({ searchParams }: MyTournamentsP
             </span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-black text-white uppercase tracking-tight">
-            Tous mes tournois
+            {archived ? "Mes tournois archivés" : "Tous mes tournois"}
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Parcourez mes compétitions.
+            {archived ? "Retrouvez vos tournois archivés et réactivez-les selon votre quota." : "Parcourez mes compétitions."}
           </p>
         </div>
         <Button asChild className="bg-gradient-to-r from-amber-500 to-yellow-600 text-slate-950 font-bold hover:opacity-90">
@@ -63,11 +66,24 @@ export default async function MyTournamentsPage({ searchParams }: MyTournamentsP
         </Button>
       </div>
 
+      <nav aria-label="Filtrer mes tournois" className="flex gap-2">
+        <Button asChild size="sm" variant={!archived ? "secondary" : "ghost"}>
+          <Link href="/dashboard/tournaments">Tous</Link>
+        </Button>
+        <Button asChild size="sm" variant={archived ? "secondary" : "ghost"}>
+          <Link href="/dashboard/tournaments?archived=true" className='flex'>
+            <Archive className="mr-1.5 size-3.5" />
+            Archivés
+          </Link>
+        </Button>
+      </nav>
+
       {/* Barre de filtres et recherche */}
       <div className="p-4 rounded-xl border border-white/10 bg-card/60 backdrop-blur-sm space-y-3">
         <div className="flex flex-col md:flex-row gap-3">
           <form className="relative flex-1">
             <Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" />
+            {archived && <input type="hidden" name="archived" value="true" />}
             <Input
               type="search"
               name="q"
@@ -112,12 +128,18 @@ export default async function MyTournamentsPage({ searchParams }: MyTournamentsP
       {tournaments.length === 0 ? (
         <div className="text-center py-16 rounded-2xl border border-dashed border-white/10 bg-black/20">
           <Trophy className="size-12 mx-auto text-muted-foreground mb-3 opacity-40" />
-          <h3 className="text-base font-bold text-white">Aucun tournoi ne correspond à vos critères</h3>
+          <h3 className="text-base font-bold text-white">
+            {archived ? "Aucun tournoi archivé" : "Aucun tournoi ne correspond à vos critères"}
+          </h3>
           <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
-            Essayez de modifier votre recherche ou lancez votre propre tournoi dès aujourd&apos;hui.
+            {archived
+              ? "Les tournois que vous archivez apparaîtront ici."
+              : "Essayez de modifier votre recherche ou lancez votre propre tournoi dès aujourd&apos;hui."}
           </p>
           <Button asChild size="sm" variant="outline" className="mt-4 text-xs">
-            <Link href="/dashboard/tournaments/explore">Réinitialiser les filtres</Link>
+            <Link href={archived ? "/dashboard/tournaments" : "/dashboard/tournaments/explore"}>
+              {archived ? "Voir tous mes tournois" : "Réinitialiser les filtres"}
+            </Link>
           </Button>
         </div>
       ) : (
@@ -133,6 +155,7 @@ export default async function MyTournamentsPage({ searchParams }: MyTournamentsP
                     <Badge variant="outline" className="text-[10px] uppercase font-mono">
                       {t.tournament_statuses?.label || t.status_code}
                     </Badge>
+                    {archived && <Badge variant="outline" className="border-amber-500/30 text-amber-300">Archivé</Badge>}
                     {t.game && (
                       <Badge className="bg-purple-500/10 text-purple-400 border-purple-500/20 text-[11px]">
                         <Gamepad2 className="size-3 mr-1" />
@@ -185,17 +208,21 @@ export default async function MyTournamentsPage({ searchParams }: MyTournamentsP
                   {t.format || "Standard"}
                 </span>
                 <div className="flex items-center gap-2">
-                  <Button asChild size="sm" variant="ghost" className="h-8 text-xs">
-                    <Link href={`/tournaments/${t.slug}`}>
-                      Page publique
-                    </Link>
-                  </Button>
-                  <Button asChild size="sm" className="h-8 text-xs bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold">
-                    <Link href={`/dashboard/tournaments/${t.id}`} className="flex items-center">
-                      Détails
-                      <ArrowRight className="size-3 ml-1" />
-                    </Link>
-                  </Button>
+                  {archived ? (
+                    <TournamentRestoreButton tournamentId={t.id} />
+                  ) : (
+                    <>
+                      <Button asChild size="sm" variant="ghost" className="h-8 text-xs">
+                        <Link href={`/tournaments/${t.slug}`}>Page publique</Link>
+                      </Button>
+                      <Button asChild size="sm" className="h-8 text-xs bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold">
+                        <Link href={`/dashboard/tournaments/${t.slug}`} className="flex items-center">
+                          Détails
+                          <ArrowRight className="size-3 ml-1" />
+                        </Link>
+                      </Button>
+                    </>
+                  )}
                 </div>
               </CardFooter>
             </Card>

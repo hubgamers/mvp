@@ -63,6 +63,45 @@ export async function inviteTournamentMember(data: InviteMemberInput) {
             select: { name: true }
         });
 
+        // ==========================================
+        // VÉRIFICATIONS SUPPLÉMENTAIRES (Doublons)
+        // ==========================================
+
+        // A. Vérifier si l'utilisateur lié à cet e-mail est déjà membre du tournoi
+        const existingMemberUser = await prisma.users.findUnique({
+            where: { email: data.email },
+            select: { id: true }
+        });
+
+        if (existingMemberUser) {
+            const isAlreadyMember = await prisma.tournaments_members.findFirst({
+                where: {
+                    tournament_id: data.tournamentId,
+                    user_id: existingMemberUser.id,
+                },
+            });
+
+            if (isAlreadyMember) {
+                return { success: false, message: "Cette personne fait déjà partie de l'équipe du tournoi." };
+            }
+        }
+
+        // B. Vérifier si une invitation en attente existe déjà pour cet e-mail sur ce tournoi
+        const existingInvitation = await prisma.invitations.findFirst({
+            where: {
+                target_id: data.tournamentId,
+                email: data.email,
+                status: "WAIT",
+                target_type_code: "TOURNAMENT_STAFF",
+            },
+        });
+
+        if (existingInvitation) {
+            return { success: false, message: "Une invitation est déjà en attente pour cet e-mail sur ce tournoi." };
+        }
+
+        // ==========================================
+
         // 2. Générer un code d'invitation unique
         const rolePrefix = role === "ARBITER" || role === "REFEREE"
             ? "ARBITER-"
@@ -77,7 +116,7 @@ export async function inviteTournamentMember(data: InviteMemberInput) {
                 code: invitationCode,
                 inviter_id: user.id, // L'admin connecté qui envoie l'invitation
                 email: data.email,   // L'e-mail de la personne invitée
-                target_type_code: "TOURNAMENT_STAFF", 
+                target_type_code: "TOURNAMENT_STAFF",
                 target_id: data.tournamentId,
                 status: "WAIT",
                 max_uses: 1,

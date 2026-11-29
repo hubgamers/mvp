@@ -24,26 +24,29 @@ import { TournamentRegistrationsTab } from "./TournamentRegistrationsTab"
 import { TournamentMatchesTab } from "./TournamentMatchesTab"
 import { getTournamentEntitlements } from "@/lib/plans"
 import { getUserProfile } from "@/app/actions/user.actions"
+import { tournaments_members } from "@prisma/client"
 
 interface TournamentDetailPageProps {
   params: Promise<{
-    id: string
+    slug: string
   }>
 }
 
 export default async function TournamentDetailPage({ params }: TournamentDetailPageProps) {
-  const { id } = await params
+  const { slug } = await params
 
   // Récupération en parallèle du tournoi et des données de référence pour les étapes
   const [tournamentRes, stageTypes, boOptions, stageStatuses, user] = await Promise.all([
-    getTournamentDetail(id),
+    getTournamentDetail('', slug),
     prisma.tournament_stage_types.findMany(),
     prisma.bo_options.findMany(),
     prisma.tournament_stage_statuses.findMany(),
     (await getUserProfile()).user
   ])
 
-  if (tournamentRes === null) {
+  const userIsMemberOfTournament = tournamentRes?.tournaments_members.find((m: tournaments_members) => m.user_id === user?.id)
+
+  if (tournamentRes === null || !userIsMemberOfTournament) {
     notFound()
   }
 
@@ -78,7 +81,7 @@ export default async function TournamentDetailPage({ params }: TournamentDetailP
   )
   const isStaff = !!userMembership
   console.log(isStaff)
-  const isAdmin = userMembership?.role_code === "ADMIN"
+  const isAdmin = ["ADMIN", "OWNER"].includes(userMembership?.role_code?.toUpperCase() ?? "")
 
   return (
     <div className="flex flex-1 flex-col gap-6 p-6 lg:p-8 max-w-7xl mx-auto w-full">
@@ -110,7 +113,7 @@ export default async function TournamentDetailPage({ params }: TournamentDetailP
         <div className="flex flex-wrap items-center gap-2">
           {isAdmin && (
             <Button asChild variant="outline" size="sm" className="border-white/10 text-xs">
-              <Link href={`/tournaments/${tournament.slug}/edit`} className="flex items-center">
+              <Link href={`/dashboard/tournaments/${tournament.slug}/edit`} className="flex items-center">
                 <Edit className="size-3.5 mr-1.5" />
                 Editer
               </Link>

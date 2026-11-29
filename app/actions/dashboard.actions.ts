@@ -18,6 +18,7 @@ export async function getDashboardData() {
         // 2. Tournois de l'utilisateur
         const userTournaments = await prisma.tournaments.findMany({
             where: {
+                deleted: false,
                 tournaments_members: {
                     some: { user_id: user.id },
                 },

@@ -8,96 +8,96 @@ import { checkTournamentRosterCapacity } from "@/lib/plans"
 import { rosters_members } from "@prisma/client";
 
 interface SaveTournamentRegistrationInput {
-    roster_id: string;
-    tournament_id: string;
-    tournament_slug: string;
-    status_code: string;
-    checked_in: boolean;
+  roster_id: string;
+  tournament_id: string;
+  tournament_slug: string;
+  status_code: string;
+  checked_in: boolean;
 }
 
 // Add et update
 export async function saveTournamentRegistration(data: SaveTournamentRegistrationInput) {
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return { success: false, message: "Non authentifié." };
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { success: false, message: "Non authentifié." };
 
-    // Si checked_in est vrai, on met la date actuelle, sinon null
-    const checked_at = data.checked_in ? new Date() : null;
+  // Si checked_in est vrai, on met la date actuelle, sinon null
+  const checked_at = data.checked_in ? new Date() : null;
 
-    try {
-        const capacity = await checkTournamentRosterCapacity(
-            user.id,
-            data.tournament_id,
-            data.roster_id
-        );
-        if (!capacity.allowed) {
-            const existing = await prisma.tournaments_registrations.findUnique({
-                where: {
-                    roster_id_tournament_id: {
-                        roster_id: data.roster_id,
-                        tournament_id: data.tournament_id,
-                    },
-                },
-                select: { roster_id: true },
-            });
-            if (!existing) return { success: false, message: capacity.message };
-        }
-        console.log(data)
-
-        await prisma.tournaments_registrations.upsert({
-            where: {
-                roster_id_tournament_id: {
-                    roster_id: data.roster_id,
-                    tournament_id: data.tournament_id
-                }
-            },
-            create: {
-                roster_id: data.roster_id,
-                tournament_id: data.tournament_id,
-                tournament_slug: data.tournament_slug,
-                status_code: 'PENDING',
-                checked_in: data.checked_in,
-                checked_in_at: checked_at
-            },
-            update: {
-                status_code: data.status_code,
-                checked_in: data.checked_in,
-                checked_in_at: checked_at,
-            }
-        });
-
-        return { success: true, message: "Inscription au tournoi sauvegardée avec succès." };
-    } catch (error) {
-        console.error("Erreur saveTournamentRegistration:", error);
-        return { success: false, message: "Impossible de sauvegarder l'inscription au tournoi." };
+  try {
+    const capacity = await checkTournamentRosterCapacity(
+      user.id,
+      data.tournament_id,
+      data.roster_id
+    );
+    if (!capacity.allowed) {
+      const existing = await prisma.tournaments_registrations.findUnique({
+        where: {
+          roster_id_tournament_id: {
+            roster_id: data.roster_id,
+            tournament_id: data.tournament_id,
+          },
+        },
+        select: { roster_id: true },
+      });
+      if (!existing) return { success: false, message: capacity.message };
     }
+    console.log(data)
+
+    await prisma.tournaments_registrations.upsert({
+      where: {
+        roster_id_tournament_id: {
+          roster_id: data.roster_id,
+          tournament_id: data.tournament_id
+        }
+      },
+      create: {
+        roster_id: data.roster_id,
+        tournament_id: data.tournament_id,
+        tournament_slug: data.tournament_slug,
+        status_code: 'PENDING',
+        checked_in: data.checked_in,
+        checked_in_at: checked_at
+      },
+      update: {
+        status_code: data.status_code,
+        checked_in: data.checked_in,
+        checked_in_at: checked_at,
+      }
+    });
+
+    return { success: true, message: "Inscription au tournoi sauvegardée avec succès." };
+  } catch (error) {
+    console.error("Erreur saveTournamentRegistration:", error);
+    return { success: false, message: "Impossible de sauvegarder l'inscription au tournoi." };
+  }
 }
 
 interface RemoveTournamentRegistrationInput {
-    roster_id: string
-    tournament_id: string
+  roster_id: string
+  tournament_id: string
 }
 
 export async function removeTournamentRegistration(data: RemoveTournamentRegistrationInput) {
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return { success: false, message: "Non authentifié." };
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { success: false, message: "Non authentifié." };
 
-    try {
-        await prisma.tournaments_registrations.delete({
-            where: {
-                roster_id_tournament_id: {
-                    roster_id: data.roster_id,
-                    tournament_id: data.tournament_id
-                }
-            },
-        });
+  try {
+    await prisma.tournaments_registrations.delete({
+      where: {
+        roster_id_tournament_id: {
+          roster_id: data.roster_id,
+          tournament_id: data.tournament_id
+        }
+      },
+    });
 
-        return { success: true, message: "Inscription supprimée avec succès." };
-    } catch (error) {
-        console.error("Erreur removeTournamentRegistration:", error);
-        return { success: false, message: "Impossible de supprimer l'inscription du roster." };
-    }
+    return { success: true, message: "Inscription supprimée avec succès." };
+  } catch (error) {
+    console.error("Erreur removeTournamentRegistration:", error);
+    return { success: false, message: "Impossible de supprimer l'inscription du roster." };
+  }
 }
 
 export async function addRosterToTournamentDirectly({
@@ -128,9 +128,10 @@ export async function addRosterToTournamentDirectly({
       return { success: false, message: "Cette équipe est déjà inscrite au tournoi." }
     }
 
-    const tournament = await prisma.tournaments.findUnique({
+    const tournament = await prisma.tournaments.findFirst({
       where: {
-        id: tournamentId
+        id: tournamentId,
+        deleted: false,
       },
       select: {
         slug: true
@@ -138,9 +139,9 @@ export async function addRosterToTournamentDirectly({
     })
 
     if (!tournament) {
-          // Gérer le cas où le tournoi n'est pas trouvé (erreur, exception, retour, etc.)
-          throw new Error("Tournoi introuvable");
-        }
+      // Gérer le cas où le tournoi n'est pas trouvé (erreur, exception, retour, etc.)
+      throw new Error("Tournoi introuvable");
+    }
 
     await prisma.tournaments_registrations.create({
       data: {
@@ -175,7 +176,7 @@ export async function inviteRosterToTournament({
     const capacity = await checkTournamentRosterCapacity(user.id, tournamentId, rosterId)
     if (!capacity.allowed) return { success: false, message: capacity.message }
 
-    // 1. Vérifier si l'équipe existe et récupérer son nom ou vérifier son capitaine si besoin
+    // 1. Vérifier si l'équipe existe
     const roster = await prisma.rosters.findUnique({
       where: { id: rosterId },
       include: { rosters_members: true }
@@ -185,12 +186,24 @@ export async function inviteRosterToTournament({
       return { success: false, message: "Équipe introuvable." }
     }
 
+    // 2. Vérifier si le roster est déjà inscrit ou associé au tournoi
+    const existingRegistration = await prisma.tournaments_registrations.findFirst({
+      where: {
+        tournament_id: tournamentId,
+        roster_id: rosterId,
+      },
+    })
+
+    if (existingRegistration) {
+      return { success: false, message: "Cette équipe est déjà inscrite ou enregistrée dans ce tournoi." }
+    }
+
     // Génération d'un code unique
     const invitationCode = crypto.randomBytes(6).toString("hex").toUpperCase()
 
-    // On récupère l'email du capitaine (ou d'un membre avec un rôle de captain si défini, sinon du premier membre)
+    // On récupère le capitaine ou le premier membre
     const captainMember = roster.rosters_members.find((m: rosters_members) => m.role_code === "CAPTAIN") || roster.rosters_members[0]
-    
+
     if (!captainMember) {
       return { success: false, message: "Cette équipe n'a aucun membre pour recevoir l'invitation." }
     }

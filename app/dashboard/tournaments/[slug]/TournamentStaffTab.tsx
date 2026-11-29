@@ -20,6 +20,7 @@ import { Badge } from "@/components/ui/badge"
 import { inviteTournamentMember } from "@/app/actions/tournament-member.actions"
 import { removeTournamentMember } from "@/app/actions/tournament.actions"
 import { invitations, tournaments, tournaments_members } from "@prisma/client"
+import { toast } from "sonner"
 
 export function TournamentStaffTab({
   tournament,
@@ -57,13 +58,14 @@ export function TournamentStaffTab({
       })
 
       if (res.success) {
+        toast.success(res.message)
         setIsOpen(false)
         form.reset()
       } else {
         alert(res.message)
       }
     } catch (error) {
-      console.error(error)
+      toast.error('Une erreur est survenue')
     } finally {
       setIsLoading(false)
     }
@@ -77,7 +79,9 @@ export function TournamentStaffTab({
         tournament_id: tournament.id,
         user_id: userId,
       })
+      toast.success('Membre supprimé avec succès')
     } catch (error) {
+      toast.error('Une erreur est survenue')
       console.error(error)
     }
   }
@@ -109,8 +113,8 @@ export function TournamentStaffTab({
           <Dialog open={isOpen} onOpenChange={setIsOpen}>
             {isAdmin && (
               <DialogTrigger render={<Button size="sm" />}>
-                  <UserPlus className="size-4" />
-                  Inviter un membre
+                <UserPlus className="size-4" />
+                Inviter un membre
               </DialogTrigger>
             )}
             <DialogContent className="sm:max-w-[425px] border-white/10 bg-card text-card-foreground">

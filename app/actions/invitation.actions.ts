@@ -166,9 +166,10 @@ export async function acceptInvitation(code: string) {
           throw new Error("Un rosterId est requis pour inscrire une équipe au tournoi.")
         }
 
-        const tournament = await prisma.tournaments.findUnique({
+        const tournament = await prisma.tournaments.findFirst({
           where: {
-            id: invitation.target_id
+            id: invitation.target_id,
+            deleted: false,
           },
           select: {
             slug: true

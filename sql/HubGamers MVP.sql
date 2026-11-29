@@ -119,7 +119,8 @@ CREATE TABLE "tournaments" (
   "registration_start_at" timestamp,
   "registration_end_at" timestamp,
   "created_at" timestamp,
-  "updated_at" timestamp
+  "updated_at" timestamp,
+  "deleted" boolean NOT NULL DEFAULT false
 );
 
 CREATE TABLE "tournament_statuses" (

@@ -579,6 +579,7 @@ model tournaments {
   registration_end_at       DateTime?                   @db.Timestamp(6)
   created_at                DateTime?                   @default(now()) @db.Timestamp(6)
   updated_at                DateTime?                   @updatedAt @db.Timestamp(6)
+  deleted                   Boolean                     @default(false)
   game                      games?                      @relation(fields: [game_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
   studios                   studios[]
   tournament_prizes         tournament_prizes[]

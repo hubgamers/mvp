@@ -195,7 +195,7 @@ export default async function ExploreTournamentsPage({ searchParams }: ExploreTo
                     </Link>
                   </Button>
                   <Button asChild size="sm" className="h-8 text-xs bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold">
-                    <Link href={`/dashboard/tournaments/${t.id}`} className="flex items-center">
+                    <Link href={`/dashboard/tournaments/${t.slug}`} className="flex items-center">
                       Détails
                       <ArrowRight className="size-3 ml-1" />
                     </Link>

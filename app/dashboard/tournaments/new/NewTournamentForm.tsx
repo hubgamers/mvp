@@ -118,7 +118,7 @@ export default function NewTournamentForm({ gamesList }: NewTournamentFormProps)
           setError("Le tournoi a été sauvegardé, mais son identifiant est introuvable.")
           return
         }
-        router.push(`/dashboard/tournaments/${res.tournament.id}`)
+        router.push(`/dashboard/tournaments/${res.tournament.slug}`)
         router.refresh()
       } else {
         setError(res.message)

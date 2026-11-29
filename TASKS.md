@@ -4,6 +4,8 @@ Tester toutes les pages de chaque domaine et les lister :
     - Mes tournois
     - Gestion de mon tournoi
         - Accepter ou refuser un roster
+        - Il faut pouvoir editer un tournoi en tant qu'admin pour modifier le nom ou meme l'archiver afin de pouvoir en creer d'autres
+        - Gerer le nb de tournois a creer en fonction de deleted = true en archivant
     - Page publique
         - Rejoindre un tournoi avec un roster
 - Clubs
