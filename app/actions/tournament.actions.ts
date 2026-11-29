@@ -373,6 +373,16 @@ interface GetTournamentsFilters {
     archived?: boolean;
 }
 
+async function getDatabaseUserId(userId: string, email?: string) {
+    if (!email) return userId;
+
+    const profile = await prisma.users.findUnique({
+        where: { email },
+        select: { id: true },
+    });
+    return profile?.id ?? userId;
+}
+
 export async function getTournaments(myTournaments: boolean, filters?: GetTournamentsFilters) {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
@@ -382,6 +392,9 @@ export async function getTournaments(myTournaments: boolean, filters?: GetTourna
     }
 
     try {
+        const databaseUserId = myTournaments && user
+            ? await getDatabaseUserId(user.id, user.email)
+            : null;
         const where: Prisma.tournamentsWhereInput = {
             deleted: myTournaments && filters?.archived ? true : false,
         };
@@ -403,10 +416,10 @@ export async function getTournaments(myTournaments: boolean, filters?: GetTourna
             };
         }
 
-        if (myTournaments && user) {
+        if (databaseUserId) {
             where.tournaments_members = {
                 some: {
-                    user_id: user.id
+                    user_id: databaseUserId
                 }
             };
         }
@@ -564,12 +577,13 @@ export async function getTournamentsByUser() {
     if (!user) return { success: false, message: "Non authentifié." }
 
     try {
+        const databaseUserId = await getDatabaseUserId(user.id, user.email)
 
         const tournaments = await prisma.tournaments.findMany({
             where: {
                 deleted: false,
                 tournaments_members: {
-                    some: { user_id: user.id },
+                    some: { user_id: databaseUserId },
                 },
             },
             include: {

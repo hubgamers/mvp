@@ -12,3 +12,5 @@ Tester toutes les pages de chaque domaine et les lister :
 - Rosters
     - Accepter ou refuser une invitation a un tournoi
 - Squads
+
+- [A FAIRE] Separer sur Supabase pour env preview et env prod
