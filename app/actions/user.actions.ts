@@ -10,11 +10,16 @@ export async function getUserProfile() {
     if (!user) return { success: false, message: "Non authentifié." }
 
     try {
-        await prisma.users.findFirst({
+        const userData = await prisma.users.findFirst({
             where: {
                 email: user.email
             }
         })
+        return {
+            success: true,
+            message: "Utilisateur affiché avec succès.",
+            user: userData
+        };
     } catch (error) {
         console.error("Erreur getUserProfile:", error)
         return { success: false, message: "Impossible de trouver le profil." }

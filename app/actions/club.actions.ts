@@ -107,6 +107,90 @@ export async function saveClub(data: SaveClubInput) {
     }
 }
 
+export async function getClubsByUser() {
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return { success: false, message: "Non authentifié.", clubs: [] };
+
+    try {
+        const clubs = await prisma.clubs.findMany({
+            where: {
+                deleted: false,
+                clubs_members: {
+                    some: { user_id: user.id },
+                },
+            },
+            include: {
+                clubs_members: {
+                    include: {
+                        club_roles: true,
+                        users: { select: { display_name: true, email: true } },
+                    },
+                },
+                rosters: true,
+                _count: {
+                    select: {
+                        clubs_members: true,
+                        rosters: true,
+                    },
+                },
+            },
+            orderBy: { created_at: "desc" },
+        });
+
+        // Même si aucun club n'est trouvé, Prisma renvoie un tableau vide [].
+        // C'est un comportement sain, on s'assure juste de le retourner proprement.
+        return {
+            success: true,
+            message: clubs.length > 0 ? "Clubs récupérés avec succès." : "Aucun club trouvé.",
+            clubs: clubs ?? []
+        };
+
+    } catch (error) {
+        console.error("Erreur getClubsByUser:", error);
+        return { 
+            success: false, 
+            message: "Impossible de récupérer les clubs de l'utilisateur.", 
+            clubs: [] 
+        };
+    }
+}
+
+export async function getClubBySlug(slug: string) {
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return { success: false, message: "Non authentifié." };
+
+    try {
+        const club = await prisma.clubs.findUnique({
+            where: { slug },
+            include: {
+                clubs_members: {
+                    include: {
+                        club_roles: true,
+                        users: { select: { id: true, display_name: true, email: true } },
+                    },
+                },
+                rosters: {
+                    include: {
+                        rosters_members: true,
+                    },
+                },
+            },
+        })
+
+        return {
+            success: true,
+            message: "Club succès.",
+            club
+        };
+
+    } catch (error) {
+        console.error("Erreur saveClubMember:", error);
+        return { success: false, message: "Impossible de save le membre du club." };
+    }
+}
+
 interface SaveClubMemberInput {
     user_id: string
     club_id: string

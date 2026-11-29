@@ -156,39 +156,160 @@ export async function syncUserStripeSubscriptions(
   userId: string,
   email: string
 ) {
-  const customers = await stripe.customers.list({
-    email: email.trim().toLowerCase(),
-    limit: 100,
+  const normalizedEmail = email.trim().toLowerCase();
+  const profile = await prisma.users.findFirst({
+    where: { email: { equals: normalizedEmail, mode: "insensitive" } },
+    select: { id: true },
   });
+  const ownerUserIds = new Set([userId]);
+  if (profile) ownerUserIds.add(profile.id);
 
-  for (const customer of customers.data) {
-    if (customer.deleted) continue;
+  const linkedSubscriptions = await prisma.stripe_subscriptions.findMany({
+    where: {
+      user_id: { in: [...ownerUserIds] },
+    },
+    select: {
+      stripe_subscription_id: true,
+      stripe_customer_id: true,
+      plan_id: true,
+    },
+  });
+  const linkedSubscriptionPlans = new Map(
+    linkedSubscriptions.flatMap((subscription) =>
+      subscription.stripe_subscription_id
+        ? [[subscription.stripe_subscription_id, subscription.plan_id] as const]
+        : []
+    )
+  );
+  const linkedCustomerIds = new Set(
+    linkedSubscriptions
+      .map((subscription) => subscription.stripe_customer_id)
+      .filter((customerId): customerId is string => Boolean(customerId))
+  );
+  const customerIds = new Set(linkedCustomerIds);
+  const emailMatchedCustomerIds = new Set<string>();
 
-    const subscriptions = await stripe.subscriptions.list({
-      customer: customer.id,
-      status: "all",
+  let customerStartingAfter: string | undefined;
+  while (true) {
+    const customerPage = await stripe.customers.list({
+      email: normalizedEmail,
       limit: 100,
+      starting_after: customerStartingAfter,
     });
 
-    for (let subscription of subscriptions.data) {
-      if (subscription.metadata.platform !== "hubgamers") continue;
-      if (
-        subscription.metadata.user_id &&
-        subscription.metadata.user_id !== userId
-      ) {
-        continue;
-      }
+    for (const customer of customerPage.data) {
+      if (customer.deleted) continue;
+      customerIds.add(customer.id);
+      emailMatchedCustomerIds.add(customer.id);
+    }
 
-      if (!subscription.metadata.user_id) {
-        subscription = await stripe.subscriptions.update(subscription.id, {
-          metadata: {
-            ...subscription.metadata,
-            user_id: userId,
-          },
+    if (!customerPage.has_more) break;
+    const lastCustomer = customerPage.data.at(-1);
+    if (!lastCustomer) {
+      throw new Error("Stripe a retourné une page client vide avec has_more.");
+    }
+    customerStartingAfter = lastCustomer.id;
+  }
+
+  for (const customerId of customerIds) {
+    let subscriptionStartingAfter: string | undefined;
+    while (true) {
+      const subscriptionPage = await stripe.subscriptions
+        .list({
+          customer: customerId,
+          status: "all",
+          limit: 100,
+          starting_after: subscriptionStartingAfter,
+        })
+        .catch(async (error: unknown) => {
+          if (
+            !(
+              error instanceof Stripe.errors.StripeInvalidRequestError &&
+              error.code === "resource_missing" &&
+              error.param === "customer"
+            )
+          ) {
+            throw error;
+          }
+
+          console.warn(
+            `[STRIPE_SUBSCRIPTION_SYNC_WARNING] Client Stripe introuvable: ${customerId}.`
+          );
+          await prisma.stripe_subscriptions.updateMany({
+            where: {
+              user_id: { in: [...ownerUserIds] },
+              stripe_customer_id: customerId,
+            },
+            data: {
+              stripe_subscription_id: null,
+              stripe_checkout_session_id: null,
+              stripe_customer_id: null,
+              stripe_price_id: null,
+              status: "canceled",
+              is_current: false,
+            },
+          });
+          return null;
         });
+
+      if (!subscriptionPage) break;
+
+      for (let subscription of subscriptionPage.data) {
+        const localPlanId = linkedSubscriptionPlans.get(subscription.id);
+        const isLocallyLinked = localPlanId !== undefined;
+        if (subscription.metadata.platform !== "hubgamers" && !isLocallyLinked) {
+          continue;
+        }
+
+        const metadataUserId = subscription.metadata.user_id;
+        if (
+          metadataUserId &&
+          metadataUserId !== userId &&
+          !ownerUserIds.has(metadataUserId) &&
+          !isLocallyLinked
+        ) {
+          continue;
+        }
+
+        const planId = subscription.metadata.plan_id || localPlanId;
+        if (!planId) {
+          console.error(
+            `[STRIPE_SUBSCRIPTION_SYNC_ERROR] Offre absente pour ${subscription.id}.`
+          );
+          continue;
+        }
+
+        const canClaimSubscription =
+          isLocallyLinked ||
+          emailMatchedCustomerIds.has(customerId) ||
+          (metadataUserId !== undefined && ownerUserIds.has(metadataUserId));
+        if (!canClaimSubscription) continue;
+
+        const metadata = {
+          ...subscription.metadata,
+          platform: "hubgamers",
+          plan_id: planId,
+          user_id: userId,
+        };
+        if (
+          subscription.metadata.platform !== metadata.platform ||
+          subscription.metadata.plan_id !== metadata.plan_id ||
+          subscription.metadata.user_id !== metadata.user_id
+        ) {
+          subscription = await stripe.subscriptions.update(subscription.id, {
+            metadata,
+          });
+        }
+
+        await saveStripeSubscription(subscription, Math.floor(Date.now() / 1000));
       }
 
-      await saveStripeSubscription(subscription, Math.floor(Date.now() / 1000));
+      if (!subscriptionPage.has_more) break;
+      const lastSubscription = subscriptionPage.data.at(-1);
+      if (!lastSubscription) {
+        throw new Error("Stripe a retourné une page d'abonnement vide avec has_more.");
+      }
+      subscriptionStartingAfter = lastSubscription.id;
     }
   }
 }

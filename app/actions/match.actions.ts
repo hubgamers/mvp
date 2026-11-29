@@ -82,10 +82,14 @@ export async function updateMatchScore(data: UpdateMatchScoreInput) {
                         currentMatch.tournaments_stages?.type_code?.includes("BRACKET")
 
       if (isBracket && data.winner_roster_id && currentMatch.round_number) {
-        // Récupérer tous les matchs de cette étape triés par ordre de création ou ID pour identifier les paires
+        // L'ordre de création explicite garantit que les positions de l'arbre restent stables,
+        // même pour les tableaux dont le nombre d'équipes n'est pas une puissance de deux.
         const stageMatches = await tx.tournaments_matches.findMany({
           where: { stage_id: currentMatch.stage_id },
-          orderBy: { id: 'asc' } // ou un champ de position/index si vous en avez un
+          orderBy: [
+            { round_number: 'asc' },
+            { created_at: 'asc' },
+          ]
         })
 
         // Filtrer les matchs du même tour

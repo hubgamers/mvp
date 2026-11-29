@@ -5,6 +5,31 @@ import { createClient } from "@/lib/supabase/server"
 import { revalidatePath } from "next/cache"
 import { getTournamentEntitlements, planLimitMessage } from "@/lib/plans"
 
+const rosterIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === "object" && value !== null && !Array.isArray(value)
+}
+
+function getRosterId(value: unknown): string | null {
+    if (!isRecord(value) || typeof value.id !== "string" || !rosterIdPattern.test(value.id)) {
+        return null
+    }
+
+    return value.id
+}
+
+function getBracketSeedOrder(size: number): number[] {
+    let order = [1, 2]
+
+    while (order.length < size) {
+        const nextSize = order.length * 2
+        order = order.flatMap((seed) => [seed, nextSize + 1 - seed])
+    }
+
+    return order
+}
+
 interface SaveTournamentStageInput {
     id?: string | null
     tournament_id: string
@@ -98,7 +123,7 @@ interface GenerateMatchesInput {
     stageId: string
     tournamentId: string
     type: "ROUND_ROBIN" | "BRACKET"
-    data: any // Soit l'objet des poules { "Poule A": [teams] }, soit le tableau des seeds [teams]
+    data: unknown // Soit l'objet des poules { "Poule A": [rosters] }, soit le tableau des seeds [rosters]
 }
 
 export async function generateStageMatches({ stageId, tournamentId, type, data }: GenerateMatchesInput) {
@@ -107,85 +132,222 @@ export async function generateStageMatches({ stageId, tournamentId, type, data }
     if (!user) return { success: false, message: "Non authentifié." }
 
     try {
-        // 1. Nettoyer les anciens matchs de cette étape (permet la régénération)
-        await prisma.tournaments_matches.deleteMany({
-            where: { stage_id: stageId }
+        if (type !== "ROUND_ROBIN" && type !== "BRACKET") {
+            return { success: false, message: "Type de génération invalide." }
+        }
+
+        const memberUserIds = new Set([user.id])
+        if (user.email) {
+            const profile = await prisma.users.findFirst({
+                where: { email: { equals: user.email, mode: "insensitive" } },
+                select: { id: true },
+            })
+            if (profile) memberUserIds.add(profile.id)
+        }
+
+        const stage = await prisma.tournaments_stages.findFirst({
+            where: {
+                id: stageId,
+                tournament_id: tournamentId,
+                tournaments: {
+                    tournaments_members: {
+                        some: {
+                            user_id: { in: [...memberUserIds] },
+                            role_code: { in: ["ADMIN", "OWNER"] },
+                        },
+                    },
+                },
+            },
+            select: { id: true, type_code: true },
         })
 
+        if (!stage) {
+            return { success: false, message: "Étape introuvable ou droits insuffisants." }
+        }
+
+        const stageType = stage.type_code.toUpperCase()
+        const isRoundRobinStage =
+            stageType.includes("ROUND_ROBIN") || stageType.includes("GROUP") || stageType.includes("POOLS")
+        const isBracketStage =
+            stageType.includes("BRACKET") || stageType.includes("ELIMINATION")
+
+        if (
+            (type === "ROUND_ROBIN" && !isRoundRobinStage) ||
+            (type === "BRACKET" && !isBracketStage)
+        ) {
+            return { success: false, message: "Le format choisi ne correspond pas à cette étape." }
+        }
+
+        const roundRobinMatches: {
+            stage_id: string
+            roster1_id: string
+            roster2_id: string
+            status_code: string
+            group_name: string
+            round_number: number
+        }[] = []
+        const bracketSeeds: string[] = []
+        const selectedRosterIds = new Set<string>()
+
         if (type === "ROUND_ROBIN") {
-            // `data` est un objet : { "Poule A": [ {id, name}, ... ], "Poule B": [...] }
-            for (const [poolName, teams] of Object.entries(data as Record<string, any[]>)) {
-                for (let i = 0; i < teams.length; i++) {
-                    for (let j = i + 1; j < teams.length; j++) {
-                        await prisma.tournaments_matches.create({
-                            data: {
-                                stage_id: stageId,
-                                roster1_id: teams[i].id,
-                                roster2_id: teams[j].id,
-                                status_code: "SCHEDULED",
-                                group_name: poolName, // <--- Enregistre "Poule A", "Poule B", etc.
-                                round_number: 1,
-                            }
+            if (!isRecord(data)) {
+                return { success: false, message: "La répartition des poules est invalide." }
+            }
+
+            for (const [poolName, poolData] of Object.entries(data)) {
+                if (!poolName.trim() || !Array.isArray(poolData)) {
+                    return { success: false, message: "Le nom ou le contenu d'une poule est invalide." }
+                }
+
+                const poolRosterIds: string[] = []
+                for (const roster of poolData) {
+                    const rosterId = getRosterId(roster)
+                    if (!rosterId) {
+                        return { success: false, message: "Une équipe sélectionnée est invalide." }
+                    }
+                    if (selectedRosterIds.has(rosterId)) {
+                        return { success: false, message: "Une équipe ne peut apparaître que dans une seule poule." }
+                    }
+
+                    selectedRosterIds.add(rosterId)
+                    poolRosterIds.push(rosterId)
+                }
+
+                for (let i = 0; i < poolRosterIds.length; i++) {
+                    for (let j = i + 1; j < poolRosterIds.length; j++) {
+                        roundRobinMatches.push({
+                            stage_id: stageId,
+                            roster1_id: poolRosterIds[i],
+                            roster2_id: poolRosterIds[j],
+                            status_code: "SCHEDULED",
+                            group_name: poolName,
+                            round_number: 1,
                         })
                     }
                 }
             }
-        } else if (type === "BRACKET") {
-            // `data` est un tableau ordonné de seeds : [team1, team2, team3, team4, ...]
-            const teams = data as any[]
-            const totalTeams = teams.length
 
-            // Calcul du nombre total de tours (ex: 8 équipes = 3 tours)
-            const totalRounds = Math.log2(totalTeams)
-
-            let currentRoundTeamsCount = totalTeams
-            let round = 1
-
-            // 1. Génération de l'arbre principal (Tour par tour jusqu'à la finale)
-            while (currentRoundTeamsCount > 1) {
-                const matchesInThisRound = currentRoundTeamsCount / 2
-
-                for (let i = 0; i < matchesInThisRound; i++) {
-                    // Tour 1 : assignation des vraies équipes. Tours suivants : null (TBD)
-                    const team1 = round === 1 ? teams[i * 2] : null
-                    const team2 = round === 1 ? teams[i * 2 + 1] || null : null
-
-                    await prisma.tournaments_matches.create({
-                        data: {
-                            stage_id: stageId,
-                            roster1_id: team1?.id || null,
-                            roster2_id: team2?.id || null,
-                            status_code: "SCHEDULED",
-                            // Enregistrement du numéro de tour correct pour l'affichage (1, 2, 3...)
-                            round_number: round,
-                        }
-                    })
-                }
-
-                currentRoundTeamsCount = matchesInThisRound
-                round++
+            if (roundRobinMatches.length === 0) {
+                return { success: false, message: "Placez au moins deux équipes dans une même poule." }
+            }
+        } else {
+            if (!Array.isArray(data) || data.length < 2) {
+                return { success: false, message: "Sélectionnez au moins deux équipes pour le bracket." }
             }
 
-            // 2. (Optionnel) Générer la petite finale (Match pour la 3ème place) s'il y a au moins 4 équipes
-            if (totalTeams >= 4) {
-                await prisma.tournaments_matches.create({
-                    data: {
-                        stage_id: stageId,
-                        roster1_id: null, // TBD (Perdant Demi 1)
-                        roster2_id: null, // TBD (Perdant Demi 2)
-                        status_code: "SCHEDULED",
-                        round_number: totalRounds, // Généralement jouée au même stade/tour que la finale
-                        // Si votre base possède un type ou un flag pour la petite finale, vous pouvez l'ajouter ici :
-                        // match_type: "THIRD_PLACE" 
-                    }
-                })
+            for (const roster of data) {
+                const rosterId = getRosterId(roster)
+                if (!rosterId) {
+                    return { success: false, message: "Une équipe sélectionnée est invalide." }
+                }
+                if (selectedRosterIds.has(rosterId)) {
+                    return { success: false, message: "Chaque équipe ne peut être sélectionnée qu'une fois." }
+                }
+
+                selectedRosterIds.add(rosterId)
+                bracketSeeds.push(rosterId)
             }
         }
 
-        // Mettre à jour le statut de l'étape
-        await prisma.tournaments_stages.update({
-            where: { id: stageId },
-            data: { status_code: "RUNNING" }
+        const confirmedRegistrations = await prisma.tournaments_registrations.findMany({
+            where: {
+                tournament_id: tournamentId,
+                status_code: "CONFIRMED",
+                roster_id: { in: [...selectedRosterIds] },
+            },
+            select: { roster_id: true },
+        })
+        if (confirmedRegistrations.length !== selectedRosterIds.size) {
+            return {
+                success: false,
+                message: "Certaines équipes ne sont plus inscrites ou confirmées dans ce tournoi.",
+            }
+        }
+
+        await prisma.$transaction(async (tx) => {
+            await tx.tournaments_matches.deleteMany({
+                where: { stage_id: stageId },
+            })
+
+            if (type === "ROUND_ROBIN") {
+                await tx.tournaments_matches.createMany({ data: roundRobinMatches })
+            } else {
+                const bracketSize = 2 ** Math.ceil(Math.log2(bracketSeeds.length))
+                const seededRosterIds = getBracketSeedOrder(bracketSize)
+                    .map((seedNumber) => bracketSeeds[seedNumber - 1] ?? null)
+                const totalRounds = Math.log2(bracketSize)
+                const baseCreatedAt = new Date()
+
+                type BracketMatch = {
+                    winnerRosterId: string | null
+                    hasEntrants: boolean
+                    resolved: boolean
+                }
+                let previousRound: BracketMatch[] = []
+
+                for (let round = 1; round <= totalRounds; round++) {
+                    const matchesInRound = bracketSize / (2 ** round)
+                    const currentRound: BracketMatch[] = []
+
+                    for (let matchIndex = 0; matchIndex < matchesInRound; matchIndex++) {
+                        let roster1Id: string | null = null
+                        let roster2Id: string | null = null
+                        let firstFeederHasEntrants: boolean
+                        let secondFeederHasEntrants: boolean
+                        let feedersResolved = true
+
+                        if (round === 1) {
+                            roster1Id = seededRosterIds[matchIndex * 2] ?? null
+                            roster2Id = seededRosterIds[matchIndex * 2 + 1] ?? null
+                            firstFeederHasEntrants = Boolean(roster1Id)
+                            secondFeederHasEntrants = Boolean(roster2Id)
+                        } else {
+                            const previousMatch1 = previousRound[matchIndex * 2]
+                            const previousMatch2 = previousRound[matchIndex * 2 + 1]
+                            roster1Id = previousMatch1?.resolved ? previousMatch1.winnerRosterId : null
+                            roster2Id = previousMatch2?.resolved ? previousMatch2.winnerRosterId : null
+                            firstFeederHasEntrants = previousMatch1?.hasEntrants ?? false
+                            secondFeederHasEntrants = previousMatch2?.hasEntrants ?? false
+                            feedersResolved = (previousMatch1?.resolved ?? true) && (previousMatch2?.resolved ?? true)
+                        }
+
+                        const hasEntrants = firstFeederHasEntrants || secondFeederHasEntrants
+                        const hasBye = hasEntrants &&
+                            firstFeederHasEntrants !== secondFeederHasEntrants &&
+                            feedersResolved
+                        const winnerRosterId = hasBye
+                            ? (firstFeederHasEntrants ? roster1Id : roster2Id)
+                            : null
+                        const resolved = !hasEntrants || hasBye
+
+                        await tx.tournaments_matches.create({
+                            data: {
+                                stage_id: stageId,
+                                roster1_id: roster1Id,
+                                roster2_id: roster2Id,
+                                winner_roster_id: winnerRosterId,
+                                status_code: hasBye ? "COMPLETED" : "SCHEDULED",
+                                ended_at: winnerRosterId ? baseCreatedAt : null,
+                                round_number: round,
+                                created_at: new Date(baseCreatedAt.getTime() + (round - 1) * 1000 + matchIndex),
+                            },
+                        })
+
+                        currentRound.push({
+                            winnerRosterId,
+                            hasEntrants,
+                            resolved,
+                        })
+                    }
+
+                    previousRound = currentRound
+                }
+            }
+
+            await tx.tournaments_stages.update({
+                where: { id: stageId },
+                data: { status_code: "RUNNING" },
+            })
         })
 
         revalidatePath(`/dashboard/tournaments/${tournamentId}`)

@@ -3,14 +3,13 @@ import Link from "next/link"
 import { DashboardBreadcrumbs } from "@/components/layout/dashboard-breadcrumbs"
 import { Separator } from "@/components/ui/separator"
 import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
 import {
   SidebarInset,
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar"
 import { AppSidebarContent } from "@/components/layout/app-sidebar-content"
-import { Clapperboard, Plus, Radio } from "lucide-react"
+import { Clapperboard, Plus } from "lucide-react"
 
 export default function DashboardLayout({
   children,
@@ -49,14 +48,14 @@ export default function DashboardLayout({
               className="hidden md:inline-flex text-xs h-8"
               asChild
             >
-              <Link href="/dashboard/studio">
+              <Link href="/dashboard/studio" className="flex items-center">
                 <Clapperboard className="size-3.5 mr-1.5 text-purple-400" />
                 Studio OBS
               </Link>
             </Button>
 
             <Button size="sm" className="h-8 text-xs font-semibold" asChild>
-              <Link href="/dashboard/tournaments/new">
+              <Link href="/dashboard/tournaments/new" className="flex items-center">
                 <Plus className="size-3.5 mr-1" />
                 Nouveau tournoi
               </Link>

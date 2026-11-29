@@ -14,8 +14,8 @@ import {
 
 const labels: Record<string, string> = {
   dashboard: "Accueil",
-  structures: "Structures",
-  teams: "Équipes",
+  clubs: "Structures",
+  rosters: "Équipes",
   tournaments: "Tournois",
   studio: "Studio",
   explore: "Explorer",

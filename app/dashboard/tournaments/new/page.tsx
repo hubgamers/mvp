@@ -1,15 +1,17 @@
-import { getGames } from "@/app/actions/game.actions"
-import NewTournamentForm from "./NewTournamentForm"
+import { Suspense } from "react"
+import PageContent from "./content"
+import { connection } from "next/server"
+export { metadata } from "./content"
 
-export const metadata = {
-  title: "Nouveau Tournoi · HubGamers",
-  description: "Créer un nouveau tournoi esport officiel.",
+export default function Page() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-background" />}>
+      <RequestTimeContent />
+    </Suspense>
+  )
 }
 
-export default async function NewTournamentPage() {
-  // Récupération des jeux côté serveur
-  const res = await getGames()
-  const gamesList = res?.games || []
-
-  return <NewTournamentForm gamesList={gamesList} />
+async function RequestTimeContent() {
+  await connection()
+  return <PageContent />
 }

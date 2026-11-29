@@ -118,13 +118,14 @@ export default function NewTournamentForm({ gamesList }: NewTournamentFormProps)
           setError("Le tournoi a été sauvegardé, mais son identifiant est introuvable.")
           return
         }
-        router.push(`/dashboard/tournaments/${res.tournament.id}`)
+        router.push(`/dashboard/tournaments/${res.tournament.slug}`)
         router.refresh()
       } else {
         setError(res.message)
       }
-    } catch (err: any) {
-      setError(err?.message || "Une erreur est survenue lors de la création du tournoi.")
+    } catch (err: unknown) {
+      const errorMessage = err instanceof Error ? err.message : "Erreur lors de l'enregistrement."
+      setError(errorMessage)
     } finally {
       setLoading(false)
     }
@@ -262,13 +263,13 @@ export default function NewTournamentForm({ gamesList }: NewTournamentFormProps)
               Capacité & Récompenses
             </CardTitle>
             <CardDescription className="text-xs">
-              Nombre d'équipes et dotation monétaire du tournoi.
+              Nombre d&apos;équipes et dotation monétaire du tournoi.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="nbRoster" className="text-xs font-semibold">Nombre d'équipes max</Label>
+                <Label htmlFor="nbRoster" className="text-xs font-semibold">Nombre d&apos;équipes max</Label>
                 <select
                   id="nbRoster"
                   value={nbRoster}
@@ -297,7 +298,7 @@ export default function NewTournamentForm({ gamesList }: NewTournamentFormProps)
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="entryFee" className="text-xs font-semibold">Frais d'inscription</Label>
+                <Label htmlFor="entryFee" className="text-xs font-semibold">Frais d&apos;inscription</Label>
                 <Input
                   id="entryFee"
                   value={entryFee}

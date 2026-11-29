@@ -10,9 +10,26 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { acceptInvitation, refuseInvitation } from "@/app/actions/invitation.actions"
 
+interface InvitationItem {
+  id: string
+  code: string
+  status: string
+  target_type_code: string
+  expires_at?: string | Date | null
+  created_at: string | Date | null
+  uses_count?: number | null
+  max_uses?: number | null
+  invitation_target_types?: {
+    label?: string
+  }
+  users?: {
+    display_name?: string
+  } | null
+}
+
 interface InvitationsClientProps {
-  sentInvitations: any[]
-  activeInvitations: any[]
+  sentInvitations: InvitationItem[]
+  activeInvitations: InvitationItem[]
 }
 
 export function InvitationsClient({ sentInvitations, activeInvitations }: InvitationsClientProps) {
@@ -38,8 +55,9 @@ export function InvitationsClient({ sentInvitations, activeInvitations }: Invita
       } else {
         setFeedback({ text: res.message, error: true })
       }
-    } catch (err: any) {
-      setFeedback({ text: err.message || "Erreur d'acceptation.", error: true })
+    } catch (err: unknown) {
+      const errorMessage = err instanceof Error ? err.message : "Erreur d'acceptation."
+      setFeedback({ text: errorMessage, error: true })
     } finally {
       setLoading(false)
     }
@@ -57,8 +75,9 @@ export function InvitationsClient({ sentInvitations, activeInvitations }: Invita
       } else {
         setFeedback({ text: res.message, error: true })
       }
-    } catch (err: any) {
-      setFeedback({ text: err.message || "Erreur lors du traitement.", error: true })
+    } catch (err: unknown) {
+      const errorMessage = err instanceof Error ? err.message : "Erreur lors du traitement."
+      setFeedback({ text: errorMessage, error: true })
     } finally {
       setLoading(false)
     }
@@ -77,7 +96,7 @@ export function InvitationsClient({ sentInvitations, activeInvitations }: Invita
         <CardHeader>
           <CardTitle className="text-base font-bold text-white flex items-center gap-2">
             <KeyRound className="size-4 text-cyan-400" />
-            Rejoindre avec un code d'invitation
+            Rejoindre avec un code d&apos;invitation
           </CardTitle>
           <CardDescription className="text-xs">
             Si un capitaine ou dirigeant vous a transmis un code (ex: X8Y9Z0AB), saisissez-le ci-dessous.
@@ -180,7 +199,7 @@ export function InvitationsClient({ sentInvitations, activeInvitations }: Invita
         <TabsContent value="sent" className="space-y-3">
           {sentInvitations.length === 0 ? (
             <div className="p-8 rounded-xl border border-dashed border-white/10 bg-black/20 text-center text-xs text-muted-foreground">
-              Vous n'avez généré aucune invitation pour vos structures ou équipes.
+              Vous n&apos;avez généré aucune invitation pour vos clubs ou équipes.
             </div>
           ) : (
             sentInvitations.map((inv) => (
@@ -222,7 +241,7 @@ export function InvitationsClient({ sentInvitations, activeInvitations }: Invita
                 </div>
 
                 <div className="text-muted-foreground text-right">
-                  <div>Créée le {new Date(inv.created_at).toLocaleDateString("fr-FR")}</div>
+                  <div>Créée le {inv.created_at ? new Date(inv.created_at).toLocaleDateString("fr-FR") : ""}</div>
                   <div>Utilisations : {inv.uses_count || 0} / {inv.max_uses || 1}</div>
                 </div>
               </div>

@@ -1,14 +1,17 @@
-Tester toutes les pages, les suivantes ont été testées :
-- Explorer les tournois
-- Mes tournois
-- Création de tournoi via le formulaire
-- CRUD Sponsor dans tournoi
-- Ajoute un membre dans le staff du tournoi via invitation
-- CRUD invitation et ajout d'equipes dans un tournoi
-- Creer des phases
-- Creer et generer des poules avec leurs matchs
-- Listing de matchs dans dashboard tournament
-- Generer les matchs TBD vs TBD sur bracket
-- Propagation de qualifies en bracket
-- Tester pour les squads
-- Messagerie entre utilisateur
+Tester toutes les pages de chaque domaine et les lister :
+- Tournaments
+    - Explorer
+    - Mes tournois
+    - Gestion de mon tournoi
+        - Accepter ou refuser un roster
+        - Il faut pouvoir editer un tournoi en tant qu'admin pour modifier le nom ou meme l'archiver afin de pouvoir en creer d'autres
+        - Gerer le nb de tournois a creer en fonction de deleted = true en archivant
+    - Page publique
+        - Rejoindre un tournoi avec un roster
+- Clubs
+- Rosters
+    - Accepter ou refuser une invitation a un tournoi
+- Squads
+
+- [A FAIRE] Corriger la generation de matchs avec et sans les fake data
+- [A FAIRE] Separer sur Supabase pour env preview et env prod via 2 projets supabase

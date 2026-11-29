@@ -216,8 +216,8 @@ export async function checkTournamentRosterCapacity(
   tournamentId: string,
   rosterId?: string
 ) {
-  const tournament = await prisma.tournaments.findUnique({
-    where: { id: tournamentId },
+  const tournament = await prisma.tournaments.findFirst({
+    where: { id: tournamentId, deleted: false },
     select: { nb_rosters: true },
   });
   if (!tournament) {
